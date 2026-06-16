@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Protótipo — Ciclo completo da Inspeção/Vistoria no App (QuizQuality)</title>
+<!--
+  Produto: QuizQuality
+  Autor: Marcelo (PM)
+  Data: 15 jun. 2026
+  Status: Protótipo de demonstração de fluxo (app mobile, dados fictícios)
+  Padrão visual: laranja (consistente com o app real)
+  Layout: regras de negócio (esq.) | device (centro) | navegação entre telas (dir.)
+  Telas de entrada fiéis ao app: Locais (home) → Lista de inspeções → Detalhes (seções + Assinaturas) → Seção/itens.
+  Ciclo: navegar → responder (NC abre Problema) → assinar (termo adaptado) → visualizar termo assinado (snapshot).
+  Telas reais: M-home, M-lista, M-detalhe, M01, M02, M05, M06, M07, M08.
+-->
+<style>
+  :root{
+    --orange:#F26B22; --orange-soft:#FFF1E8; --orange-deep:#C9531A;
+    --green:#2BAE66; --green-soft:#E5F5EC;
+    --red:#E04545; --red-soft:#FCE9E9;
+    --amber:#C99318; --amber-soft:#FDF1D8;
+    --gray-50:#F7F7F8; --gray-100:#ECECEE; --gray-200:#DCDCE0; --gray-300:#C4C4C9;
+    --gray-400:#A8A8B0; --gray-500:#8A8A93; --gray-700:#4A4A52; --gray-900:#1F1F24;
+    --ink-sign:#16314f;
+    --r:14px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:#EFE7E0;color:var(--gray-900);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}
+  .app-shell{display:grid;grid-template-columns:320px 1fr 350px;gap:22px;padding:26px;max-width:1300px;margin:0 auto;min-height:100vh;align-items:start;}
+  h1.proto-title{grid-column:1/-1;margin:0 0 4px;font-size:19px;color:var(--orange-deep);}
+  .proto-sub{grid-column:1/-1;margin:0 0 8px;font-size:12.5px;color:var(--gray-500);}
+
+  .panel{background:#fff;border-radius:var(--r);box-shadow:0 6px 22px rgba(120,70,30,.10);padding:18px;position:sticky;top:26px;}
+  .panel h2{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--orange-deep);margin:0 0 14px;display:flex;align-items:center;gap:8px;}
+  .panel h2 .tag{margin-left:auto;font-size:10px;background:var(--orange-soft);color:var(--orange-deep);padding:2px 8px;border-radius:20px;letter-spacing:.3px;}
+
+  .rule{border:1px solid var(--gray-100);border-left:3px solid var(--orange);border-radius:10px;padding:11px 13px;margin-bottom:11px;background:var(--orange-soft);animation:fade .3s ease;}
+  .rule .rid{font-size:10.5px;font-weight:800;color:var(--orange-deep);letter-spacing:.5px;}
+  .rule .rtxt{font-size:12.5px;line-height:1.5;color:var(--gray-700);margin-top:3px;}
+  @keyframes fade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+
+  .device-wrap{display:flex;justify-content:center;padding-top:6px;}
+  .phone{width:392px;height:790px;background:#111;border-radius:42px;padding:13px;box-shadow:0 22px 60px rgba(60,30,10,.35);position:relative;}
+  .phone::after{content:"";position:absolute;top:20px;left:50%;transform:translateX(-50%);width:120px;height:24px;background:#111;border-radius:0 0 16px 16px;z-index:5;}
+  .screen{width:100%;height:100%;background:#fff;border-radius:30px;overflow:hidden;display:flex;flex-direction:column;position:relative;}
+  .statusbar{height:30px;background:var(--orange);color:#fff;font-size:11px;display:flex;align-items:center;padding:0 16px;gap:6px;flex-shrink:0;}
+  .statusbar .clock{font-weight:600;} .statusbar .sb-right{margin-left:auto;display:flex;gap:5px;font-size:10px;}
+
+  .appbar{background:var(--orange);color:#fff;padding:8px 14px 12px;display:flex;align-items:center;gap:12px;flex-shrink:0;}
+  .appbar .back{font-size:19px;cursor:pointer;} .appbar .home{font-size:17px;} .appbar .ver{font-size:10px;opacity:.85;margin-left:-6px;}
+  .appbar .ab-right{margin-left:auto;display:flex;gap:13px;font-size:15px;}
+  .appbar.titlebar{flex-direction:column;align-items:flex-start;gap:0;padding-bottom:12px;}
+  .appbar.titlebar .row1{display:flex;align-items:center;gap:12px;width:100%;}
+  .appbar.titlebar .ttl{font-size:15.5px;font-weight:600;line-height:1.2;}
+  .appbar.titlebar .sub{font-size:11px;opacity:.85;margin-left:31px;}
+
+  /* user/sync header (img1/2) */
+  .user-head{background:#F2F2F2;padding:12px 16px;flex-shrink:0;}
+  .user-head .uh-row{display:flex;align-items:center;gap:11px;}
+  .user-head .av{width:38px;height:38px;border-radius:50%;background:#9a9a9a;color:#fff;display:grid;place-items:center;font-size:15px;}
+  .user-head .un{font-size:15px;font-weight:600;} .user-head .ur{font-size:12px;color:var(--gray-500);}
+  .user-head .uh-sync{display:flex;justify-content:space-between;align-items:flex-end;margin-top:9px;}
+  .user-head .ul{font-size:11px;color:var(--gray-500);} .user-head .ul b{display:block;color:var(--gray-700);font-weight:500;font-size:12.5px;margin-top:2px;}
+  .user-head .sync{color:var(--green);font-size:12.5px;font-weight:600;}
+
+  .screen-body{flex:1;overflow:auto;background:#fff;position:relative;}
+
+  /* locais (img1) */
+  .local-card{margin:14px 16px;border:1px solid var(--gray-100);border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.05);overflow:hidden;}
+  .local-card .lc-title{padding:14px 16px;font-size:18px;font-weight:500;border-bottom:1px solid var(--gray-100);}
+  .local-card .lc-body{padding:13px 16px;}
+  .local-card .lc-head{display:flex;justify-content:space-between;font-size:13px;color:var(--gray-500);}
+  .local-card .lc-head b{color:var(--gray-700);}
+  .local-card .lc-prog{height:7px;background:var(--gray-100);border-radius:6px;margin:9px 0 12px;overflow:hidden;display:flex;}
+  .local-card .lc-prog .g{background:var(--green);} .local-card .lc-prog .r{background:var(--red);}
+  .local-card .lc-line{display:flex;align-items:center;gap:9px;font-size:13.5px;color:var(--gray-700);padding:4px 0;}
+  .local-card .lc-line .sq{width:13px;height:13px;border-radius:3px;}
+  .local-card .lc-line .n{margin-left:auto;font-weight:600;}
+  .sq.g{background:var(--green);} .sq.r{background:var(--red);} .sq.p{background:var(--gray-300);}
+  .clickable{cursor:pointer;} .clickable:hover{border-color:var(--orange);}
+
+  /* toggle por inspeção/documento (img2) */
+  .org-row{display:flex;justify-content:space-between;align-items:center;padding:12px 16px 4px;}
+  .org-row .ol{font-size:15px;color:var(--gray-500);} .org-row .org{color:var(--orange);font-size:14px;font-weight:600;}
+  .seg{display:flex;margin:8px 16px 4px;background:var(--gray-100);border-radius:22px;padding:4px;}
+  .seg .s{flex:1;text-align:center;padding:8px;font-size:13px;font-weight:600;color:var(--gray-500);border-radius:18px;cursor:pointer;}
+  .seg .s.on{background:#fff;color:var(--gray-900);box-shadow:0 1px 3px rgba(0,0,0,.12);}
+
+  /* inspection cards (img2) */
+  .ins-card{margin:12px 16px;border:1px solid var(--gray-100);border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.05);padding:14px;cursor:pointer;}
+  .ins-card:hover{border-color:var(--orange);}
+  .ins-card .ic-r1{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--gray-700);}
+  .ins-card .ic-r1 .menu{margin-left:auto;color:var(--gray-400);letter-spacing:2px;}
+  .ins-card .ic-doc{font-size:15px;font-weight:500;margin-top:7px;}
+  .ins-card .ic-loc{font-size:13px;color:var(--gray-500);margin-top:3px;}
+  .ins-card .ic-foot{display:flex;align-items:center;gap:10px;margin-top:11px;}
+  .ins-card .ic-prog{flex:1;height:7px;background:var(--gray-100);border-radius:6px;overflow:hidden;display:flex;}
+  .ins-card .ic-prog .g{background:var(--green);} .ins-card .ic-prog .r{background:var(--red);}
+  .ins-card .ic-i{color:var(--gray-400);font-size:16px;}
+
+  /* detalhes (img3) */
+  .det-meta{padding:16px;}
+  .det-meta h3{font-size:19px;font-weight:500;margin:0 0 16px;}
+  .det-meta .dm{margin-bottom:13px;}
+  .det-meta .dm .k{font-size:12px;color:var(--gray-500);} .det-meta .dm .v{font-size:14.5px;margin-top:2px;}
+  .det-meta .dm .v.late{color:var(--red);}
+  .det-section{padding:15px 16px;border-top:1px solid var(--gray-100);display:flex;align-items:center;gap:12px;cursor:pointer;}
+  .det-section:hover{background:var(--gray-50);}
+  .det-section .ds-name{font-size:16px;}
+  .det-section .ds-prog{margin-left:auto;font-size:13px;color:var(--gray-500);}
+  .det-section .ds-arrow{color:var(--gray-700);font-size:17px;}
+  .det-section .ds-bar{position:absolute;}
+  .det-section.with-bar{flex-wrap:wrap;}
+  .det-section .barline{width:100%;height:3px;background:var(--gray-100);margin-top:9px;border-radius:3px;overflow:hidden;}
+  .det-section .barline .f{height:100%;background:var(--red);}
+  .det-section.assin{color:var(--gray-900);}
+  .det-section.assin .ico{font-size:17px;}
+  .det-section.assin.blocked{opacity:.55;}
+  .det-section.assin .lockico{color:var(--gray-400);}
+  .det-section .ds-badge{font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:10px;margin-left:6px;}
+  .ds-badge.blk{background:var(--amber-soft);color:var(--amber);} .ds-badge.ok{background:var(--green-soft);color:var(--green);}
+
+  /* itens (img4 / M01) */
+  .sec-head{display:flex;align-items:center;padding:14px 16px 10px;}
+  .sec-head .sname{font-size:16px;font-weight:500;} .sec-head .secsel{margin-left:auto;background:var(--orange-soft);color:var(--orange-deep);border-radius:18px;padding:5px 12px;font-size:12px;}
+  .item{padding:14px 16px;border-top:1px solid var(--gray-100);}
+  .item .top{display:flex;align-items:center;gap:9px;margin-bottom:8px;}
+  .item .num{font-weight:700;color:var(--gray-700);} .item .lamp{margin-left:auto;color:var(--orange);font-size:15px;}
+  .item .qtext{font-size:14px;margin-bottom:11px;line-height:1.35;}
+  .badge{font-size:11px;font-weight:600;padding:3px 10px;border-radius:6px;}
+  .badge.pend{background:var(--gray-200);color:var(--gray-700);} .badge.aprov{background:var(--green-soft);color:var(--green);} .badge.nc{background:var(--red-soft);color:var(--red);} .badge.andamento{background:var(--amber-soft);color:var(--amber);} .badge.conc{background:var(--green-soft);color:var(--green);}
+  .ans-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
+  .ans{border:none;border-radius:9px;padding:11px;font-size:13.5px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;font-family:inherit;}
+  .ans.conf{background:var(--green-soft);color:var(--green);} .ans.nconf{background:var(--red-soft);color:var(--red);} .ans.nsa{background:var(--amber-soft);color:var(--amber);grid-column:1/-1;}
+  .ans:hover{filter:brightness(.96);} .ans.selected{outline:2.5px solid currentColor;outline-offset:1px;}
+  .item.readonly .ans{opacity:.5;pointer-events:none;} .item.readonly .ans.keep{opacity:1;}
+
+  .concl{padding:16px;border-top:1px solid var(--gray-100);}
+  .status-banner{border-radius:11px;padding:13px 15px;font-size:13px;display:flex;gap:10px;align-items:flex-start;margin-bottom:14px;}
+  .status-banner.ok{background:var(--green-soft);color:var(--green);} .status-banner.nc{background:var(--red-soft);color:var(--red);} .status-banner.andamento{background:var(--amber-soft);color:var(--amber);}
+  .status-banner b{display:block;font-size:13.5px;margin-bottom:2px;}
+  .btn-app{display:block;width:100%;border:none;border-radius:11px;padding:14px;font-size:14.5px;font-weight:700;font-family:inherit;cursor:pointer;background:var(--orange);color:#fff;box-shadow:0 6px 16px rgba(242,107,34,.35);}
+  .btn-app.secondary{background:#fff;color:var(--orange);border:1.5px solid var(--orange);box-shadow:none;margin-top:9px;}
+  .btn-app:disabled{background:var(--gray-200);color:var(--gray-500);box-shadow:none;cursor:not-allowed;}
+
+  .sig-empty{padding:30px 18px;text-align:center;color:var(--gray-400);font-size:13px;line-height:1.6;}
+  .sig-card{margin:14px 16px;border:1px solid var(--gray-200);border-radius:11px;padding:14px;display:flex;gap:12px;align-items:center;}
+  .sig-card.tappable{cursor:pointer;} .sig-card.tappable:hover{border-color:var(--orange);background:var(--orange-soft);}
+  .sig-card .av{width:38px;height:38px;border-radius:50%;background:var(--green-soft);color:var(--green);display:grid;place-items:center;font-size:16px;}
+  .sig-card .nm{font-size:14px;font-weight:600;} .sig-card .mt{font-size:11.5px;color:var(--gray-500);margin-top:2px;} .sig-card .ok{margin-left:auto;color:var(--green);font-size:18px;}
+  .add-sig{margin:14px 16px;}
+
+  .det{padding:16px;}
+  .det h3{font-size:14px;font-weight:700;margin:4px 0 14px;color:var(--gray-900);}
+  .fld{margin-bottom:15px;}
+  .fld label{font-size:12.5px;color:var(--gray-700);} .fld label .req{color:var(--red);}
+  .fld input{width:100%;margin-top:6px;border:1px solid var(--gray-200);border-radius:9px;padding:12px;font-size:14px;font-family:inherit;outline:none;}
+  .fld input:focus{border-color:var(--orange);}
+  .fld .box{margin-top:6px;border:1px solid var(--gray-200);border-radius:9px;padding:11px 12px;font-size:13px;color:var(--gray-500);min-height:44px;display:flex;align-items:center;cursor:pointer;}
+  .fld .box.date{gap:8px;} .fld .box.filled{color:var(--gray-900);border-color:var(--gray-300);}
+  .fld .cnt{font-size:10.5px;color:var(--gray-400);margin-top:3px;}
+  .compl-label{font-size:13px;color:var(--gray-700);margin:18px 0 9px;}
+  .compl-grid{display:grid;gap:9px;} .compl-row{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
+  .compl{background:var(--gray-100);border:none;border-radius:9px;padding:12px;font-size:13px;font-weight:600;color:var(--gray-700);display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;font-family:inherit;}
+  .compl.full{grid-column:1/-1;} .compl:hover{background:var(--gray-200);} .compl.done{background:var(--green-soft);color:var(--green);}
+
+  .termo-meta{background:var(--orange-soft);border-radius:11px;padding:12px 14px;margin-bottom:14px;}
+  .termo-meta.signed{background:var(--green-soft);}
+  .termo-meta .tm-status{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;}
+  .termo-meta .tm-status.ok{color:var(--green);} .termo-meta .tm-status.nc{color:var(--red);}
+  .termo-meta .tm-name{font-size:15px;font-weight:700;color:var(--gray-900);margin-top:3px;} .termo-meta .tm-code{font-size:11px;color:var(--gray-500);margin-top:2px;}
+  .termo-scroll{border:1px solid var(--gray-200);border-radius:11px;padding:15px;font-size:13px;line-height:1.7;color:var(--gray-700);max-height:250px;overflow:auto;background:#fff;}
+  .termo-scroll .var{background:var(--orange-soft);color:var(--orange-deep);border-radius:4px;padding:0 4px;font-weight:600;}
+  .termo-scroll h4{margin:0 0 10px;font-size:14px;color:var(--gray-900);}
+  .termo-foot-note{font-size:11px;color:var(--gray-400);margin:10px 0 14px;display:flex;gap:7px;align-items:flex-start;}
+  .signed-block{margin-top:14px;border:1px solid var(--green-soft);border-radius:11px;overflow:hidden;}
+  .signed-block .sb-canvas{background:#fff;padding:8px 14px;border-bottom:1px solid var(--gray-100);}
+  .signed-block svg{width:100%;height:80px;display:block;}
+  .signed-block .sb-meta{background:var(--green-soft);padding:10px 14px;font-size:11.5px;color:var(--gray-700);line-height:1.5;} .signed-block .sb-meta b{color:var(--gray-900);}
+
+  .canvas-screen{flex:1;background:#EDEDEF;display:flex;flex-direction:column;}
+  .canvas-bar{background:#fff;display:flex;align-items:center;padding:11px 14px;gap:18px;font-size:13px;color:var(--gray-700);flex-shrink:0;}
+  .canvas-bar .cb-x{font-size:17px;cursor:pointer;} .canvas-bar .cb-right{margin-left:auto;display:flex;gap:16px;} .canvas-bar .cb-link{color:var(--orange);font-weight:600;cursor:pointer;}
+  .canvas-area{flex:1;margin:18px;background:#fff;border-radius:12px;position:relative;cursor:crosshair;overflow:hidden;}
+  .canvas-area .baseline{position:absolute;left:24px;right:24px;bottom:64px;border-bottom:2px dashed var(--gray-300);}
+  .canvas-area .hint{position:absolute;left:0;right:0;bottom:38px;text-align:center;color:var(--gray-400);font-size:13px;}
+  .canvas-area svg{position:absolute;inset:0;width:100%;height:100%;}
+  .canvas-done-pill{position:absolute;top:12px;right:12px;background:var(--green-soft);color:var(--green);font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;opacity:0;transition:.2s;} .canvas-done-pill.show{opacity:1;}
+
+  .lock-screen{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px;text-align:center;background:#fff;}
+  .lock-screen .seal{width:78px;height:78px;border-radius:50%;background:var(--green-soft);color:var(--green);display:grid;place-items:center;font-size:38px;margin-bottom:18px;}
+  .lock-screen h2{font-size:21px;margin:0 0 8px;} .lock-screen p{color:var(--gray-500);font-size:13.5px;line-height:1.55;margin:0 0 8px;}
+  .lock-chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:14px;}
+  .lock-chip{background:var(--gray-50);border:1px solid var(--gray-200);border-radius:8px;padding:8px 12px;font-size:11.5px;color:var(--gray-700);} .lock-chip b{color:var(--gray-900);}
+  .lock-actions{margin-top:22px;width:100%;}
+
+  .save-fab{position:absolute;bottom:18px;right:18px;background:var(--gray-200);color:var(--gray-500);border:none;border-radius:24px;padding:13px 22px;font-size:14px;font-weight:700;font-family:inherit;cursor:not-allowed;}
+  .save-fab.ready{background:var(--orange);color:#fff;cursor:pointer;box-shadow:0 6px 18px rgba(242,107,34,.4);}
+  .fab{position:absolute;bottom:18px;right:16px;background:var(--orange);color:#fff;border:none;border-radius:26px;padding:14px 20px;font-size:14px;font-weight:700;font-family:inherit;box-shadow:0 6px 18px rgba(242,107,34,.4);display:flex;gap:8px;align-items:center;}
+
+  .navp .stepcount{font-size:11px;color:var(--gray-500);margin-bottom:14px;}
+  .navsection{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--gray-400);margin:12px 0 6px;}
+  .navstep{display:flex;gap:11px;align-items:flex-start;padding:9px 10px;border-radius:10px;cursor:pointer;border:1px solid transparent;margin-bottom:4px;}
+  .navstep:hover{background:var(--gray-50);} .navstep.active{background:var(--orange-soft);border-color:#F6C6A6;}
+  .navstep .dot{width:21px;height:21px;border-radius:50%;background:var(--gray-200);color:var(--gray-700);display:grid;place-items:center;font-size:11px;font-weight:700;flex-shrink:0;}
+  .navstep.active .dot,.navstep.done .dot{background:var(--orange);color:#fff;}
+  .navstep .nlabel{font-size:12.5px;font-weight:600;line-height:1.2;} .navstep .ndesc{font-size:10.5px;color:var(--gray-500);margin-top:2px;line-height:1.3;} .navstep .mref{font-size:10px;color:var(--orange-deep);font-weight:700;}
+  .nav-controls{display:flex;gap:9px;margin-top:12px;}
+  .nav-controls button{flex:1;border:1px solid var(--gray-200);background:#fff;border-radius:9px;padding:9px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;color:var(--gray-700);}
+  .nav-controls button:hover:not(:disabled){background:var(--gray-50);border-color:var(--orange);color:var(--orange-deep);} .nav-controls button:disabled{opacity:.4;cursor:not-allowed;}
+  .nav-controls button.primary{background:var(--orange);color:#fff;border-color:var(--orange);}
+
+  .scenario{margin-top:14px;padding-top:13px;border-top:1px solid var(--gray-100);}
+  .scenario .slabel{font-size:11px;font-weight:700;color:var(--gray-700);margin-bottom:8px;}
+  .scenario .opts{display:flex;gap:7px;}
+  .scenario .opt{flex:1;border:1.5px solid var(--gray-200);border-radius:9px;padding:8px 6px;font-size:11px;font-weight:600;text-align:center;cursor:pointer;color:var(--gray-700);background:#fff;}
+  .scenario .opt.sel{border-color:var(--orange);background:var(--orange-soft);color:var(--orange-deep);}
+  .scenario .hint{font-size:10.5px;color:var(--gray-400);margin-top:7px;line-height:1.4;}
+
+  /* ---------- tira de jornada (liga os 3 protótipos) ---------- */
+  #journey{background:#241C17;color:#fff;display:flex;align-items:center;gap:8px;
+    padding:7px 16px;font-size:12px;flex-wrap:wrap;}
+  #journey .jl{font-weight:700;letter-spacing:.3px;opacity:.6;margin-right:4px;}
+  #journey a,#journey .jstep{color:#F3D8C6;text-decoration:none;background:rgba(234,106,46,.14);
+    border:1px solid rgba(234,106,46,.3);border-radius:20px;padding:4px 12px;font-weight:600;}
+  #journey a:hover{background:rgba(234,106,46,.28);color:#fff;}
+  #journey .jstep.on{background:#F26B22;color:#fff;border-color:#F26B22;}
+  #journey .jarrow{opacity:.4;}
+</style>
+</head>
+<body>
+
+<div id="journey">
+  <span class="jl">JORNADA DA VISTORIA</span>
+  <a href="prototipo-vistoria-criacao.html">① Criação <small>(web)</small></a>
+  <span class="jarrow">→</span>
+  <span class="jstep on">② Execução <small>(app)</small> ◄ você está aqui</span>
+  <span class="jarrow">→</span>
+  <a href="prototipo-relatorio-entregas.html">③ Resultados <small>(web)</small></a>
+</div>
+
+<div class="app-shell">
+  <h1 class="proto-title">🔬 Protótipo — App QuizQuality: navegar → responder → assinar → visualizar</h1>
+  <p class="proto-sub">Entrada fiel ao app real: <b>Locais → Lista de inspeções → Detalhes → Seção</b>. Depois responder, o cliente assina o <b>termo adaptado ao status</b>, e o <b>termo assinado</b> fica visível. Navegue pela direita ou pelos elementos do app.</p>
+
+  <aside class="panel" id="rulesPanel">
+    <h2>Regras de negócio <span class="tag" id="ruleScreen">—</span></h2>
+    <div id="rulesList"></div>
+  </aside>
+
+  <div class="device-wrap"><div class="phone"><div class="screen" id="screen"></div></div></div>
+
+  <aside class="panel navp">
+    <h2>Navegação entre telas</h2>
+    <div class="stepcount" id="stepCount"></div>
+    <div id="navSteps"></div>
+    <div class="nav-controls">
+      <button id="prevBtn" onclick="go(-1)">← Anterior</button>
+      <button id="nextBtn" class="primary" onclick="go(1)">Próxima →</button>
+    </div>
+    <div class="scenario">
+      <div class="slabel">Resultado da inspeção (define o termo)</div>
+      <div class="opts">
+        <div class="opt" id="scOk" onclick="setScenario('ok')">Conforme</div>
+        <div class="opt sel" id="scNc" onclick="setScenario('nc')">Com NC</div>
+        <div class="opt" id="scInc" onclick="setScenario('inc')">Incompleta</div>
+      </div>
+      <div class="hint">Conforme → <b>T1</b>. Com NC → <b>T2</b> (lista a NC). <b>Incompleta</b> → assinatura bloqueada. Trocar reinicia o fluxo.</div>
+    </div>
+  </aside>
+</div>
+
+<script>
+/* ============ DADOS ============ */
+const USER = { nome:"Babilon", papel:"Zazá", sync:"15/06/2026  15:00" };
+const VISTORIA = { code:"364", cliente:"Maria Silva", unidade:"Apto 142 - Torre B", empreendimento:"Residencial Longitude", local:"Local → local de dentro", doc:"VEU  Vistoria de Entrega de Unidade", agend:"15/06/2026", data:"15/06/2026", numero:1 };
+const SECTION = "Acabamento";
+
+const BASE_ITEMS = [
+  {q:"Acabamentos de acordo com o projeto 01"},
+  {q:"Acabamentos de acordo com o projeto 05"},
+  {q:"Pintura sem falhas aparentes"},
+];
+let ITEMS=[], scenario="nc";
+function setupScenario(){ ITEMS = BASE_ITEMS.map(b=>({q:b.q, status:"pend"})); }
+function pendingCount(){ return ITEMS.filter(i=>i.status==="pend").length; }
+function answeredCount(){ return ITEMS.filter(i=>i.status!=="pend").length; }
+function isComplete(){ return pendingCount()===0; }
+function docStatus(){ if(!isComplete()) return "andamento"; return ITEMS.some(i=>i.status==="nc") ? "nc" : "ok"; }
+function ncList(){ return ITEMS.filter(i=>i.status==="nc").map(i=>i.q); }
+
+/* ============ TERMO adaptado ============ */
+function termoForStatus(){
+  const v=VISTORIA;
+  if(docStatus()==="ok"){
+    return { key:"T1", status:"ok", name:"Entrega conforme", code:"Termo T1 · 1ª vistoria",
+      body:`<h4>Termo de Entrega de Unidade — Conforme</h4>
+        Eu, <span class="var">${v.cliente}</span>, declaro ter vistoriado a unidade <span class="var">${v.unidade}</span>
+        do empreendimento <span class="var">${v.empreendimento}</span> em <span class="var">${v.data}</span>
+        e <b>atesto que a entrega foi realizada em total conformidade</b>, sem ressalvas.<br><br>
+        Recebo as chaves e dou plena quitação da vistoria de entrega.` };
+  }
+  const ncs = ncList().map((q,i)=>`${i+1}) ${q}`).join("; ") || "—";
+  return { key:"T2", status:"nc", name:"Entrega com ressalvas", code:"Termo T2 · 1ª vistoria",
+    body:`<h4>Termo de Entrega de Unidade — Com Ressalvas</h4>
+      Eu, <span class="var">${v.cliente}</span>, vistoriei a unidade <span class="var">${v.unidade}</span>
+      (<span class="var">${v.empreendimento}</span>) em <span class="var">${v.data}</span> e
+      <b>registro as seguintes não conformidades pendentes</b>: <span class="var">${ncs}</span>.<br><br>
+      Declaro ciência de que a construtora se compromete a corrigi-las e que <b>nova vistoria será agendada</b>.` };
+}
+
+/* ============ TELAS ============ */
+const SCREENS = [
+  { id:"home", phase:"1 · Navegar", label:"Locais (home)", mref:"M-home", screen:"Locais",
+    desc:"Entrada do app: inspeções agrupadas por Local, com progresso.",
+    rules:[
+      ["RN-APP-01","A home agrupa as inspeções por Local, mostrando Concluídas / Com Problemas / Pendentes."],
+      ["RN-APP-02","O cabeçalho indica o usuário e o estado de sincronização (o app funciona offline e sincroniza depois)."],
+    ], render:renderHome },
+
+  { id:"inspList", phase:"1 · Navegar", label:"Lista de inspeções", mref:"M-lista", screen:"Inspeções",
+    desc:"Inspeções do local, alternáveis Por Inspeção / Por Documento.",
+    rules:[
+      ["RN-APP-03","A lista alterna entre 'Por Inspeção' e 'Por Documento'. Cada card mostra código, data, documento e progresso."],
+      ["RN-APP-04","Vistorias de entrega aparecem vinculadas à unidade do empreendimento."],
+    ], render:renderInspList },
+
+  { id:"detalhe", phase:"1 · Navegar", label:"Detalhes da inspeção", mref:"M-detalhe", screen:"Detalhes",
+    desc:"Hub da inspeção: metadados + seções (com progresso) + linha Assinaturas.",
+    rules:[
+      ["RN-DET-01","Os Detalhes reúnem metadados (código, agendamento, documentação, local) e as seções com seu progresso."],
+      ["RN-DET-02","A linha 'Assinaturas' fica junto das seções — é por ela que se acessa o aceite do cliente."],
+      ["RN-CONCLUSAO-01","'Assinaturas' fica bloqueada enquanto a inspeção não estiver 100% respondida."],
+    ], render:renderDetalhe },
+
+  { id:"items", phase:"1 · Responder", label:"Itens da seção", mref:"M01", screen:"Itens",
+    desc:"Itens da seção. Responda cada um (NC abre o bloco Problema).",
+    rules:[
+      ["RN-LIST-01","Cada item de conformidade aceita Conforme, Não Conforme ou Não Se Aplica."],
+      ["RN-DOC-03","Status do documento: 'em andamento' enquanto houver pendente; depois conforme ou não conforme (NC tem prioridade)."],
+    ], render:renderItems },
+
+  { id:"problema", phase:"1 · Responder", label:"Bloco Problema (NC)", mref:"M02", screen:"Problema",
+    desc:"Resposta Não Conforme: 4 campos obrigatórios + foto obrigatória.",
+    rules:[
+      ["RN-NC-01","Resposta Não Conforme abre o bloco Problema: Descrição, Ação Imediata, Data da Ação e Agendamento da Reinspeção."],
+      ["RN-NC-02","A foto da não conformidade é obrigatória e bloqueia o salvamento até ser anexada."],
+      ["RN-NC-03","Salvar só habilita com os obrigatórios preenchidos e a foto anexada."],
+    ], render:renderProblema },
+
+  { id:"sigtab", phase:"2 · Assinar", label:"Assinaturas", mref:"M05", screen:"Assinaturas",
+    desc:"Acessada pelos Detalhes. Bloqueada se a inspeção não estiver concluída.",
+    rules:[
+      ["RN-ASS-01","A conclusão da vistoria exige a assinatura de aceite do cliente."],
+      ["RN-ASS-02","A assinatura significa ACEITE da entrega sob um termo — não é apenas 'fui eu que fiz'."],
+      ["RN-CONCLUSAO-01","Inspeção incompleta → coleta de assinatura bloqueada (não se aceita entrega parcial)."],
+    ], render:renderSigTab },
+
+  { id:"signer", phase:"2 · Assinar", label:"Identificar signatário", mref:"M06", screen:"Signatário",
+    desc:"Quem assina: nome, e-mail, telefone do cliente.",
+    rules:[
+      ["RN-ASS-03","O cliente é identificado como signatário (nome obrigatório). Testemunhas podem ser signatários adicionais."],
+      ["RN-ASS-04","Só avança para o termo após identificar o signatário."],
+    ], render:renderSigner },
+
+  { id:"termo", phase:"2 · Assinar", label:"Ler o Termo", mref:"M08", screen:"Termo",
+    desc:"Termo exibido para leitura, ADAPTADO ao status e interpolado.",
+    rules:[
+      ["RN-TERMO-01","O termo é escolhido pelo status: conforme → T1; com NC → T2 (com a lista de não conformidades)."],
+      ["RN-TERMO-03","Variáveis (cliente, unidade, lista de NCs) interpoladas no momento da assinatura."],
+      ["RN-TERMO-04","O texto exibido é congelado (snapshot) ao assinar — imune a edições futuras do template."],
+    ], render:renderTermo },
+
+  { id:"canvas", phase:"2 · Assinar", label:"Assinar (canvas)", mref:"M07", screen:"Assinar",
+    desc:"Captura da assinatura. Desenhe na área para habilitar Concluído.",
+    rules:[
+      ["RN-ASS-05","Assinatura capturada no dispositivo (offline). 'Ver Termo' permite reler antes de confirmar."],
+      ["RN-ASS-06","Só é possível Concluir após registrar o traço."],
+    ], render:renderCanvas },
+
+  { id:"locked", phase:"3 · Visualizar", label:"Inspeção concluída", mref:"—", screen:"Concluída",
+    desc:"Aceite registrado, inspeção travada.",
+    rules:[
+      ["RN-ASS-07","Após o aceite a inspeção é travada (read-only). Para corrigir, abre-se nova rodada/vistoria."],
+      ["RN-TERMO-04","Fica registrado: quem assinou, quando, qual termo (snapshot) e o status."],
+    ], render:renderLocked },
+
+  { id:"detSigned", phase:"3 · Visualizar", label:"Detalhes (assinado)", mref:"M-detalhe", screen:"Detalhes",
+    desc:"De volta aos Detalhes: 'Assinaturas (1)'. Toque para ver o termo assinado.",
+    rules:[
+      ["RN-VIEW-01","Após assinada, a linha Assinaturas mostra a contagem (1) e leva ao registro do aceite."],
+      ["RN-VIEW-02","Tocar em Assinaturas abre o termo assinado — a visualização do que o cliente aceitou."],
+    ], render:renderDetSigned },
+
+  { id:"termoSigned", phase:"3 · Visualizar", label:"Termo assinado", mref:"M08", screen:"Termo assinado",
+    desc:"Read-only: termo (snapshot) + traço da assinatura + quem/quando.",
+    rules:[
+      ["RN-VIEW-03","O termo assinado é read-only: texto EXATO aceito (snapshot), assinatura e metadados."],
+      ["RN-TERMO-04","Mesmo que o template mude depois, esta visualização preserva o assinado — valor de auditoria."],
+    ], render:renderTermoSigned },
+];
+
+let cur=0, signerDone=false, signed=false, problemaProgress=0, editingItem=null, orgMode="insp";
+
+/* ============ partes ============ */
+function statusbar(){ return `<div class="statusbar"><span class="clock">3:00</span><span class="sb-right">▮ ▮ 📶 🔋</span></div>`; }
+function appbarHome(){ return `<div class="appbar"><span class="home">⌂</span><span class="ver">v2.1.1-dev</span>
+    <div class="ab-right"><span>🔍</span><span>ⓘ</span><span>☁</span><span>☰</span></div></div>`; }
+function appbarItems(){ return `<div class="appbar"><span class="home">⌂</span><span class="ver">v2.1.1-dev</span>
+    <div class="ab-right"><span>☑</span><span>💡</span><span>ⓘ</span><span>☁</span><span>☰</span></div></div>`; }
+function appbarDetail(title,sub){ return `<div class="appbar titlebar">
+    <div class="row1"><span class="back" onclick="go(-1)">←</span><span class="ttl">${title}</span></div>
+    <span class="sub">${sub||VISTORIA.unidade}</span></div>`; }
+function userHead(){ return `<div class="user-head">
+    <div class="uh-row"><div class="av">🐱</div><div><div class="un">${USER.nome}</div><div class="ur">${USER.papel}</div></div></div>
+    <div class="uh-sync"><div class="ul">Última Atualização<b>${USER.sync}</b></div><div class="sync">Sincronizado</div></div>
+  </div>`; }
+
+/* ---- [0] Locais (home) — img1 ---- */
+function renderHome(){
+  const resp=answeredCount(), ncN=ncList().length, conc=(signed?1:0);
+  const pend=ITEMS.length-resp;
+  const gpct=Math.round(resp/ITEMS.length*100), rpct=Math.round(ncN/ITEMS.length*100);
+  return statusbar()+appbarHome()+userHead()+`
+    <div class="screen-body">
+      <div class="local-card clickable" onclick="goTo(1)">
+        <div class="lc-title">Local</div>
+        <div class="lc-body">
+          <div class="lc-head"><span>Inspeções</span><b>${conc} de ${ITEMS.length===0?14:1}</b></div>
+          <div class="lc-prog"><div class="g" style="width:${signed?100:gpct}%"></div><div class="r" style="width:${signed?0:rpct}%"></div></div>
+          <div class="lc-line"><span class="sq g"></span>Concluídas<span class="n">${conc}</span></div>
+          <div class="lc-line"><span class="sq r"></span>Com Problemas<span class="n">${(!signed&&ncN>0)?1:0}</span></div>
+          <div class="lc-line"><span class="sq p"></span>Pendentes<span class="n">${signed?0:1}</span></div>
+        </div>
+      </div>
+      <div class="local-card" style="opacity:.65;">
+        <div class="lc-title">A</div>
+        <div class="lc-body"><div class="lc-head"><span>Inspeções</span><b>0 de 10</b></div>
+          <div class="lc-prog"></div>
+          <div class="lc-line"><span class="sq g"></span>Concluídas<span class="n">0</span></div>
+          <div class="lc-line"><span class="sq r"></span>Com Problemas<span class="n">0</span></div>
+          <div class="lc-line"><span class="sq p"></span>Pendentes<span class="n">10</span></div></div>
+      </div>
+      <button class="fab">＋ Criar Inspeção</button>
+    </div>`;
+}
+
+/* ---- [1] Lista de inspeções — img2 ---- */
+function renderInspList(){
+  const resp=answeredCount(); const gpct=Math.round(resp/ITEMS.length*100), rpct=Math.round(ncList().length/ITEMS.length*100);
+  return statusbar()+appbarHome()+userHead()+`
+    <div class="screen-body">
+      <div class="org-row"><span class="ol">Local</span><span class="org">Organizar</span></div>
+      <div class="seg">
+        <div class="s ${orgMode==='insp'?'on':''}" onclick="setOrg('insp')">Por Inspeção</div>
+        <div class="s ${orgMode==='doc'?'on':''}" onclick="setOrg('doc')">Por Documento</div>
+      </div>
+      <div class="ins-card" onclick="goTo(2)">
+        <div class="ic-r1"><span>${VISTORIA.code}</span><span>${VISTORIA.agend}</span><span class="menu">⋯</span></div>
+        <div class="ic-doc">${VISTORIA.doc}</div>
+        <div class="ic-loc">Local · local de dentro</div>
+        <div class="ic-foot"><div class="ic-prog"><div class="g" style="width:${signed?100:gpct}%"></div><div class="r" style="width:${signed?0:rpct}%"></div></div><span class="ic-i">ⓘ</span></div>
+      </div>
+      <div class="ins-card" style="opacity:.6;">
+        <div class="ic-r1"><span>363</span><span>19/02/2026</span><span class="menu">⋯</span></div>
+        <div class="ic-doc">HZ  Purple</div><div class="ic-loc">Local</div>
+        <div class="ic-foot"><div class="ic-prog"></div><span class="ic-i">ⓘ</span></div>
+      </div>
+      <button class="fab">＋ Criar Inspeção</button>
+    </div>`;
+}
+function setOrg(m){ orgMode=m; renderAll(); }
+
+/* ---- [2] Detalhes (hub) — img3 ---- */
+function renderDetalhe(){
+  const resp=answeredCount(), pend=pendingCount();
+  const secPct=Math.round(resp/ITEMS.length*100);
+  const blocked=!isComplete();
+  const assinLine = signed
+    ? `<div class="det-section assin" onclick="goTo(11)"><span class="ico">✍</span><span class="ds-name">Assinaturas</span><span class="ds-badge ok">1</span><span class="ds-prog" style="margin-left:auto;">1</span><span class="ds-arrow">→</span></div>`
+    : blocked
+      ? `<div class="det-section assin blocked"><span class="ico lockico">🔒</span><span class="ds-name">Assinaturas</span><span class="ds-badge blk">bloqueada</span><span class="ds-prog" style="margin-left:auto;">faltam ${pend}</span><span class="ds-arrow">→</span></div>`
+      : `<div class="det-section assin" onclick="goTo(5)"><span class="ico">✍</span><span class="ds-name">Assinaturas</span><span class="ds-prog" style="margin-left:auto;">0</span><span class="ds-arrow">→</span></div>`;
+  return statusbar()+appbarItems()+`
+    <div class="screen-body">
+      <div class="det-meta">
+        <h3>Detalhes da Inspeção</h3>
+        <div class="dm"><div class="k">Código</div><div class="v">${VISTORIA.code}</div></div>
+        <div class="dm"><div class="k">Agendamento da Inspeção</div><div class="v">${VISTORIA.agend}</div></div>
+        <div class="dm"><div class="k">Documentação</div><div class="v">${VISTORIA.doc}</div></div>
+        <div class="dm"><div class="k">Local</div><div class="v">${VISTORIA.local}</div></div>
+      </div>
+      <div class="det-section with-bar" onclick="goTo(3)">
+        <span class="ds-name">${SECTION}</span><span class="ds-prog">${resp} de ${ITEMS.length}</span><span class="ds-arrow">→</span>
+        <div class="barline"><div class="f" style="width:${secPct}%"></div></div>
+      </div>
+      ${assinLine}
+    </div>`;
+}
+
+/* ---- [3] itens da seção — img4 / M01 ---- */
+function renderItems(){
+  const items = ITEMS.map((it,i)=>{
+    const badge = it.status==="aprov"?`<span class="badge aprov">Aprovado</span>`
+                : it.status==="nc"?`<span class="badge nc">Não Conforme</span>`:`<span class="badge pend">Pendente</span>`;
+    if(it.status==="pend"){
+      return `<div class="item"><div class="top"><span class="num">${i}</span>${badge}<span class="lamp">💡</span></div>
+        <div class="qtext">${it.q}</div>
+        <div class="ans-grid">
+          <button class="ans conf" onclick="answerItem(${i},'aprov')">✔ Conforme</button>
+          <button class="ans nconf" onclick="startNC(${i})">✖ Não Conforme</button>
+          <button class="ans nsa" onclick="answerItem(${i},'aprov')">Não Se Aplica</button>
+        </div></div>`;
+    }
+    const keep=it.status==="aprov"?'conf':'nconf', lbl=it.status==="aprov"?'✔ Conforme':'✖ Não Conforme';
+    return `<div class="item readonly"><div class="top"><span class="num">${i}</span>${badge}<span class="lamp">💡</span></div>
+      <div class="qtext">${it.q}</div>
+      <div class="ans-grid"><button class="ans ${keep} keep selected" style="grid-column:1/-1">${lbl}</button></div></div>`;
+  }).join('');
+  const ds=docStatus(), pend=pendingCount();
+  let banner;
+  if(ds==="andamento") banner=`<div class="status-banner andamento"><span style="font-size:17px;">⏳</span><span><b>Inspeção em andamento</b>Faltam ${pend} ${pend===1?'item':'itens'} sem resposta.</span></div>`;
+  else if(ds==="ok") banner=`<div class="status-banner ok"><span style="font-size:17px;">✓</span><span><b>Inspeção conforme</b>Todos os itens aprovados.</span></div>`;
+  else banner=`<div class="status-banner nc"><span style="font-size:17px;">⚠</span><span><b>Inspeção com não conformidade</b>${ncList().length} item(ns) não conforme(s).</span></div>`;
+  const btn = isComplete()
+    ? `<button class="btn-app" onclick="goTo(2)">Voltar aos Detalhes — assinar →</button>`
+    : `<button class="btn-app secondary" onclick="goTo(2)">← Voltar aos Detalhes</button>`;
+  return statusbar()+appbarDetail(SECTION,"")+`
+    <div class="screen-body">
+      <div class="sec-head"><span class="sname">${SECTION}</span><span class="secsel">Seções ▾</span></div>
+      ${items}<div class="concl">${banner}${btn}</div>
+    </div>`;
+}
+function answerItem(i,st){ ITEMS[i].status=st; renderAll(); }
+function startNC(i){ editingItem=i; problemaProgress=0; goTo(4); }
+
+/* ---- [4] bloco Problema ---- */
+function renderProblema(){
+  const f=problemaProgress; const it = editingItem!=null?ITEMS[editingItem]:ITEMS[1];
+  const filled=n=> f>=n?'filled':''; const photoDone=f>=5, canSave=f>=5;
+  return statusbar()+appbarDetail(it.q, "Local")+`
+    <div class="screen-body"><div class="det">
+      <h3>Problema</h3>
+      <div class="fld"><label>Descrição <span class="req">*</span></label><div class="box ${filled(1)}" onclick="fillP(1)">${f>=1?'Trinca aparente na parede do hall':'Toque para preencher'}</div><div class="cnt">${f>=1?'31':'0'}/500</div></div>
+      <div class="fld"><label>Ação Imediata <span class="req">*</span></label><div class="box ${filled(2)}" onclick="fillP(2)">${f>=2?'Acionar equipe de acabamento':'Toque para preencher'}</div><div class="cnt">${f>=2?'27':'0'}/500</div></div>
+      <div class="fld"><label>Data da Ação Imediata <span class="req">*</span></label><div class="box date ${filled(3)}" onclick="fillP(3)">📅 ${f>=3?'15/06/2026':'dd/mm/aaaa'} ▾</div></div>
+      <div class="fld"><label>Agendamento da Reinspeção <span class="req">*</span></label><div class="box date ${filled(4)}" onclick="fillP(4)">📅 ${f>=4?'22/06/2026':'dd/mm/aaaa'} ▾</div></div>
+      <div class="compl-label">Complementos</div>
+      <div class="compl-grid">
+        <button class="compl full ${photoDone?'done':''}" onclick="fillP(5)">📷 ${photoDone?'Fotos (1) ✓':'Tirar Foto'} <span style="color:var(--red);font-size:11px;">${photoDone?'':'(obrigatória)'}</span></button>
+        <div class="compl-row"><button class="compl">✍ Assinar</button><button class="compl">📎 Anexar</button></div>
+      </div>
+    </div></div>
+    <button class="save-fab ${canSave?'ready':''}" ${canSave?'onclick="saveNC()"':''}>Salvar Resposta</button>`;
+}
+function fillP(n){ if(n>problemaProgress) problemaProgress=n; renderAll(); }
+function saveNC(){ if(editingItem!=null) ITEMS[editingItem].status="nc"; editingItem=null; goTo(3); }
+
+/* ---- [5] Assinaturas ---- */
+function renderSigTab(){
+  const blocked=!isComplete(), pend=pendingCount();
+  let body, action;
+  if(blocked){
+    body=`<div class="sig-empty">🔒 Assinatura <b>bloqueada</b>.<br>Conclua a inspeção (<b>faltam ${pend} ${pend===1?'item':'itens'}</b>) antes do aceite.</div>`;
+    action=`<button class="btn-app" disabled>＋ Indisponível — inspeção incompleta</button>
+      <button class="btn-app secondary" onclick="goTo(3)">← Voltar e concluir os itens</button>`;
+  } else {
+    body=`<div class="sig-empty">Nenhuma assinatura ainda.<br>O cliente precisa assinar o termo de entrega para concluir.</div>`;
+    action=`<button class="btn-app" onclick="goTo(6)">＋ Adicionar assinatura do cliente</button>`;
+  }
+  return statusbar()+appbarDetail("Assinaturas")+`
+    <div class="screen-body">${body}<div class="add-sig">${action}</div></div>`;
+}
+
+/* ---- [6] signatário ---- */
+function renderSigner(){
+  return statusbar()+appbarDetail("Nova Assinatura")+`
+    <div class="screen-body"><div class="det">
+      <h3>Identificação do signatário</h3>
+      <div class="fld"><label>Nome <span class="req">*</span></label><input id="sgName" value="${VISTORIA.cliente}" oninput="onSignerInput()"></div>
+      <div class="fld"><label>E-mail</label><input value="maria.silva@email.com"></div>
+      <div class="fld"><label>Telefone</label><input value="(11) 9 9999-0000"></div>
+      <div style="font-size:12px;color:var(--gray-500);line-height:1.5;margin-top:6px;">Em seguida o cliente lerá o <b>termo</b> correspondente ao status e assinará.</div>
+    </div></div>
+    <button class="save-fab ${signerDone?'ready':''}" ${signerDone?'onclick="goTo(7)"':''}>Ver termo →</button>`;
+}
+function onSignerInput(){ signerDone=document.getElementById('sgName').value.trim().length>0; renderAll(); }
+
+/* ---- [7] termo ---- */
+function renderTermo(){
+  const t=termoForStatus();
+  return statusbar()+appbarDetail("Termo de Entrega")+`
+    <div class="screen-body"><div class="det">
+      <div class="termo-meta"><div class="tm-status ${t.status}">${t.status==='ok'?'● Inspeção conforme':'● Inspeção com ressalvas'}</div>
+        <div class="tm-name">${t.name}</div><div class="tm-code">${t.code} · exibido conforme o status</div></div>
+      <div class="termo-scroll">${t.body}</div>
+      <div class="termo-foot-note">🔒 Ao assinar, este texto exato é congelado (snapshot) e vinculado ao aceite.</div>
+    </div></div>
+    <button class="save-fab ready" onclick="goTo(8)">Li e concordo — Assinar →</button>`;
+}
+
+/* ---- [8] canvas ---- */
+function renderCanvas(){
+  const t=termoForStatus();
+  return statusbar()+`
+    <div class="canvas-screen">
+      <div class="canvas-bar"><span class="cb-x" onclick="go(-1)">✕</span>
+        <span class="cb-link" onclick="clearSig()">↩ Limpar</span>
+        <div class="cb-right"><span class="cb-link" onclick="goTo(7)">Ver Termo (${t.key})</span>
+          <span class="cb-link" id="doneLink" onclick="finishSign()" style="opacity:${signed?1:.4};">Concluído</span></div></div>
+      <div class="canvas-area" id="canvasArea" onmousedown="startDraw(event)" onmousemove="draw(event)" onmouseup="endDraw()" onmouseleave="endDraw()">
+        <svg id="sigSvg"><path id="sigPath" fill="none" stroke="var(--ink-sign)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div class="baseline"></div><div class="hint">${signed?'':'Assine aqui'}</div>
+        <div class="canvas-done-pill ${signed?'show':''}">✓ assinatura registrada</div>
+      </div>
+    </div>`;
+}
+let drawing=false, pathD="";
+const SAMPLE_SIG="M 30 60 q 20 -40 40 0 t 40 0 q 15 -30 30 -5 t 35 5 M 150 30 l 10 40 M 175 35 q 25 10 5 30";
+function startDraw(e){ drawing=true; const r=e.currentTarget.getBoundingClientRect(); pathD+=`M ${e.clientX-r.left} ${e.clientY-r.top} `; markSigned(); }
+function draw(e){ if(!drawing) return; const r=e.currentTarget.getBoundingClientRect(); pathD+=`L ${e.clientX-r.left} ${e.clientY-r.top} `;
+  const p=document.getElementById('sigPath'); if(p) p.setAttribute('d',pathD); markSigned(); }
+function markSigned(){ if(!signed){ signed=true; const dl=document.getElementById('doneLink'); if(dl) dl.style.opacity=1;
+  const h=document.querySelector('.hint'); if(h) h.textContent=''; const pl=document.querySelector('.canvas-done-pill'); if(pl) pl.classList.add('show'); renderNavOnly(); } }
+function endDraw(){ drawing=false; }
+function clearSig(){ pathD=""; signed=false; renderAll(); }
+function finishSign(){ if(signed){ if(!pathD) pathD=SAMPLE_SIG; goTo(9); } }
+
+/* ---- [9] concluída/travada ---- */
+function renderLocked(){
+  const t=termoForStatus();
+  return statusbar()+`
+    <div class="lock-screen"><div class="seal">🔒</div><h2>Vistoria concluída</h2>
+      <p><b>${VISTORIA.cliente}</b> assinou o termo de entrega.<br>A inspeção foi <b>travada</b> e o termo assinado ficou preservado.</p>
+      <div class="lock-chips">
+        <div class="lock-chip">Termo: <b>${t.key} — ${t.name}</b></div>
+        <div class="lock-chip">Status: <b>${t.status==='ok'?'Conforme':'Com ressalvas'}</b></div>
+        <div class="lock-chip">Unidade: <b>${VISTORIA.unidade}</b></div>
+        <div class="lock-chip">Assinado em: <b>${VISTORIA.data}</b></div>
+      </div>
+      <div class="lock-actions"><button class="btn-app" onclick="goTo(10)">Ver nos Detalhes →</button></div>
+    </div>`;
+}
+
+/* ---- [10] Detalhes com Assinaturas (1) ---- */
+function renderDetSigned(){ return renderDetalhe(); }   // mesma tela; signed=true muda a linha Assinaturas
+
+/* ---- [11] termo ASSINADO ---- */
+function renderTermoSigned(){
+  const t=termoForStatus(); const sig=pathD||SAMPLE_SIG;
+  return statusbar()+appbarDetail("Termo assinado", VISTORIA.unidade)+`
+    <div class="screen-body"><div class="det">
+      <div class="termo-meta signed"><div class="tm-status ${t.status}">✓ Aceito · ${t.status==='ok'?'conforme':'com ressalvas'}</div>
+        <div class="tm-name">${t.name}</div><div class="tm-code">${t.code} · snapshot congelado em ${VISTORIA.data}</div></div>
+      <div class="termo-scroll">${t.body}</div>
+      <div class="signed-block">
+        <div class="sb-canvas"><svg viewBox="0 0 250 80" preserveAspectRatio="xMidYMid meet"><path d="${sig}" fill="none" stroke="var(--ink-sign)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="sb-meta"><b>${VISTORIA.cliente}</b> · Cliente<br>Assinado em <b>${VISTORIA.data}</b> · unidade <b>${VISTORIA.unidade}</b><br>Termo <b>${t.key}</b> congelado no aceite (snapshot) — read-only.</div>
+      </div>
+      <div class="termo-foot-note">🔒 Visualização somente leitura. Edições futuras do template não alteram este documento.</div>
+    </div></div>`;
+}
+
+/* ============ navegação ============ */
+function go(d){ const n=cur+d; if(n>=0&&n<SCREENS.length) goTo(n); }
+function goTo(i){
+  // bloqueios de fluxo
+  if(i>=5 && i<=8 && !isComplete()){ i=5; }      // incompleta: trava na tela Assinaturas (mostra bloqueio)
+  if((i===7||i===8) && !signerDone){ i=6; }       // sem signatário: trava no signatário
+  if(i>=9 && i<=11 && !signed){ i=isComplete()?5:5; }  // visualizar só após assinar
+  cur=i; renderAll();
+}
+function setScenario(s){
+  scenario=s; setupScenario();
+  if(s==="ok"){ ITEMS.forEach(it=>it.status="aprov"); }
+  else if(s==="nc"){ ITEMS[0].status="aprov"; ITEMS[1].status="nc"; ITEMS[2].status="aprov"; }
+  else { ITEMS[0].status="aprov"; ITEMS[1].status="nc"; ITEMS[2].status="pend"; }
+  signed=false; signerDone=false; pathD=""; problemaProgress=0; editingItem=null;
+  ["scOk","scNc","scInc"].forEach(id=>{ const el=document.getElementById(id); if(el) el.classList.toggle('sel', id==="sc"+({ok:"Ok",nc:"Nc",inc:"Inc"}[s])); });
+  cur=0; renderAll();
+}
+
+function renderAll(){
+  document.getElementById('screen').innerHTML = SCREENS[cur].render();
+  document.getElementById('ruleScreen').textContent = SCREENS[cur].screen;
+  document.getElementById('rulesList').innerHTML = SCREENS[cur].rules.map(r=>`<div class="rule"><div class="rid">${r[0]}</div><div class="rtxt">${r[1]}</div></div>`).join('');
+  renderNavOnly();
+}
+function renderNavOnly(){
+  document.getElementById('stepCount').textContent = `Tela ${cur+1} de ${SCREENS.length}`;
+  let html="", lastPhase="";
+  SCREENS.forEach((s,i)=>{
+    if(s.phase!==lastPhase){ html+=`<div class="navsection">${s.phase}</div>`; lastPhase=s.phase; }
+    html+=`<div class="navstep ${i===cur?'active':''} ${i<cur?'done':''}" onclick="goTo(${i})">
+      <div class="dot">${i<cur?'✓':i+1}</div>
+      <div><div class="nlabel">${s.label} <span class="mref">${s.mref}</span></div><div class="ndesc">${s.desc}</div></div></div>`;
+  });
+  document.getElementById('navSteps').innerHTML = html;
+  document.getElementById('prevBtn').disabled = cur===0;
+  const nb=document.getElementById('nextBtn'); nb.disabled = cur===SCREENS.length-1; nb.textContent = cur===SCREENS.length-1?'Fim':'Próxima →';
+}
+
+/* boot */
+setScenario('nc');
+</script>
+</body>
+</html>

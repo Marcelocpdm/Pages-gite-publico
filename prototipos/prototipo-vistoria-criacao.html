@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Protótipo — Criação da Vistoria de Entrega de Unidade (QuizQuality)</title>
+<!--
+  Produto: QuizQuality
+  Autor: Marcelo (PM)
+  Data: 08 jun. 2026
+  Status: Protótipo de validação de fluxo (dados fictícios, sem backend)
+  Documento de origem: docs/spec-prototipo-vistoria-criacao.md
+  Valida: fluxo de criação de tipo + documento de vistoria de entrega, com matriz de 5 termos.
+-->
+<style>
+  :root{
+    --nav:#0A1A2F; --nav-hover:#16263d;
+    --blue:#0B5FBF; --blue-deep:#094a96; --blue-soft:#E8F1FB; --blue-line:#1565C0;
+    --editor-bg:#EAF2FB;
+    --green:#2BAE66; --green-soft:#E5F5EC;
+    --red:#E04545; --red-soft:#FCE9E9;
+    --amber:#C99318; --amber-soft:#FDF1D8;
+    --ink:#1F2733; --ink-soft:#5A6572; --ink-faint:#909AA6;
+    --line:#E1E5EA; --line-strong:#CBD2DA;
+    --bg:#F4F6F9; --white:#fff;
+    --proto:#6F2BD6;
+    --r:10px; --r-sm:7px;
+    --shadow:0 10px 40px rgba(15,30,55,.18);
+    --shadow-sm:0 2px 8px rgba(15,30,55,.08);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,sans-serif;font-size:14px;}
+  button{font-family:inherit;cursor:pointer;}
+  .hidden{display:none !important;}
+
+  /* ---------- 3-col workbench ---------- */
+  #bench{display:grid;grid-template-columns:300px 1fr 320px;gap:20px;
+    padding:20px;max-width:1500px;margin:0 auto;align-items:start;}
+  .side{background:#fff;border-radius:12px;box-shadow:var(--shadow-sm);padding:17px;position:sticky;top:20px;}
+  .side h3{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--blue-deep);
+    margin:0 0 13px;display:flex;align-items:center;gap:8px;}
+  .side h3 .tag{margin-left:auto;font-size:10px;background:var(--blue-soft);color:var(--blue-deep);
+    padding:2px 8px;border-radius:20px;}
+  /* center: the portal, scaled down into a framed window */
+  .portal-frame{background:#fff;border-radius:12px;box-shadow:var(--shadow);overflow:hidden;
+    border:1px solid var(--line);}
+
+  /* rules */
+  .rule{border:1px solid var(--line);border-left:3px solid var(--blue);border-radius:9px;
+    padding:10px 12px;margin-bottom:10px;background:var(--blue-soft);animation:rfade .3s ease;}
+  .rule .rid{font-size:10.5px;font-weight:800;color:var(--blue-deep);letter-spacing:.4px;}
+  .rule .rtxt{font-size:12px;line-height:1.5;color:var(--ink-soft);margin-top:3px;}
+  @keyframes rfade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+
+  /* nav */
+  .stepcount{font-size:11px;color:var(--ink-faint);margin-bottom:12px;}
+  .navstep{display:flex;gap:10px;align-items:flex-start;padding:10px;border-radius:9px;cursor:pointer;
+    border:1px solid transparent;margin-bottom:5px;}
+  .navstep:hover{background:var(--bg);}
+  .navstep.active{background:var(--blue-soft);border-color:#BBD6F5;}
+  .navstep .dot{width:21px;height:21px;border-radius:50%;background:var(--line);color:var(--ink-soft);
+    display:grid;place-items:center;font-size:11px;font-weight:700;flex-shrink:0;}
+  .navstep.active .dot,.navstep.done .dot{background:var(--blue);color:#fff;}
+  .navstep .nlabel{font-size:12.5px;font-weight:600;line-height:1.25;}
+  .navstep .ndesc{font-size:11px;color:var(--ink-faint);margin-top:2px;line-height:1.35;}
+  .navstep .mref{font-size:10px;color:var(--blue-deep);font-weight:700;}
+  .nav-controls{display:flex;gap:9px;margin-top:13px;}
+  .nav-controls button{flex:1;border:1px solid var(--line);background:#fff;border-radius:8px;
+    padding:9px;font-size:12.5px;font-weight:600;color:var(--ink-soft);}
+  .nav-controls button:hover:not(:disabled){background:var(--bg);border-color:var(--blue);color:var(--blue-deep);}
+  .nav-controls button:disabled{opacity:.4;cursor:not-allowed;}
+  .nav-controls button.primary{background:var(--blue);color:#fff;border-color:var(--blue);}
+  .nav-legend{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:11px;color:var(--ink-faint);line-height:1.6;}
+
+  /* ---------- proto banner ---------- */
+  #protoBar{background:linear-gradient(90deg,var(--proto),#9B5DE0);color:#fff;
+    font-size:12.5px;padding:7px 16px;display:flex;align-items:center;gap:10px;font-weight:500;letter-spacing:.2px;}
+  #protoBar .step-track{margin-left:auto;display:flex;gap:6px;align-items:center;font-size:11px;opacity:.95;}
+  #protoBar .stp{padding:2px 9px;border-radius:20px;background:rgba(255,255,255,.18);white-space:nowrap;}
+  #protoBar .stp.on{background:#fff;color:var(--proto);font-weight:700;}
+  #protoBar .arrow{opacity:.6;}
+  #resetBtn{margin-left:8px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.4);
+    color:#fff;border-radius:6px;padding:3px 10px;font-size:11px;}
+  #resetBtn:hover{background:rgba(255,255,255,.32);}
+
+  /* ---------- app shell (inside center frame) ---------- */
+  #app{display:flex;height:720px;position:relative;}
+  #modalMount{position:absolute;inset:0;pointer-events:none;z-index:40;}
+  #modalMount .overlay{pointer-events:auto;}
+  .modal{max-height:660px;}
+  #nav{width:56px;background:var(--nav);display:flex;flex-direction:column;align-items:center;padding:14px 0;gap:4px;flex-shrink:0;}
+  #nav .logo{width:34px;height:34px;border-radius:9px;background:#fff;color:var(--nav);
+    display:grid;place-items:center;font-weight:800;font-size:17px;margin-bottom:14px;font-family:Georgia,serif;}
+  #nav .ico{width:38px;height:38px;border-radius:9px;display:grid;place-items:center;color:#7C8BA0;font-size:17px;}
+  #nav .ico.active{background:var(--nav-hover);color:#fff;}
+  #nav .ico:hover{color:#fff;}
+
+  #main{flex:1;display:flex;flex-direction:column;min-width:0;overflow:hidden;}
+  #topbar{height:56px;background:#fff;border-bottom:1px solid var(--line);
+    display:flex;align-items:center;padding:0 22px;gap:14px;}
+  #topbar .org{width:30px;height:30px;border-radius:50%;background:#1f6e3a;color:#fff;
+    display:grid;place-items:center;font-size:9px;font-weight:700;}
+  #topbar .orgname{color:var(--ink-soft);font-size:13px;}
+  #topbar .orgname b{color:var(--blue);}
+  #topbar .right{margin-left:auto;display:flex;gap:18px;color:var(--ink-faint);font-size:17px;}
+
+  #content{padding:24px 30px;flex:1;overflow:auto;}
+  .crumb{font-size:18px;color:var(--ink-soft);margin:0 0 18px;font-weight:400;}
+  .crumb b{color:var(--ink);font-weight:600;}
+  .crumb .sep{margin:0 8px;color:var(--ink-faint);}
+
+  /* ---------- buttons ---------- */
+  .btn{border:none;border-radius:7px;padding:9px 16px;font-size:13.5px;font-weight:600;display:inline-flex;align-items:center;gap:7px;}
+  .btn-primary{background:var(--blue);color:#fff;}
+  .btn-primary:hover{background:var(--blue-deep);}
+  .btn-primary:disabled{background:#B9C4D0;cursor:not-allowed;}
+  .btn-ghost{background:transparent;color:var(--blue);}
+  .btn-ghost:hover{background:var(--blue-soft);}
+  .btn-outline{background:#fff;border:1.5px solid var(--blue);color:var(--blue);}
+  .btn-outline:hover{background:var(--blue-soft);}
+
+  /* ---------- toolbar + table ---------- */
+  .toolbar{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);
+    border-radius:var(--r);padding:12px 14px;margin-bottom:14px;position:relative;}
+  .search{flex:1;display:flex;align-items:center;gap:8px;color:var(--ink-faint);
+    background:#F7F9FB;border:1px solid var(--line);border-radius:7px;padding:8px 12px;}
+  .search input{border:none;background:none;outline:none;flex:1;font-size:13px;color:var(--ink);}
+
+  table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;}
+  thead th{background:#F7F9FB;text-align:left;font-size:11px;letter-spacing:.5px;color:var(--ink-soft);
+    text-transform:uppercase;padding:11px 16px;border-bottom:1px solid var(--line);font-weight:700;}
+  tbody td{padding:13px 16px;border-bottom:1px solid #F0F2F5;font-size:13.5px;}
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr:hover{background:#FAFBFC;}
+  .pill{display:inline-block;padding:2px 9px;border-radius:5px;font-size:11px;font-weight:700;background:#F0F2F5;color:var(--ink-soft);}
+  .link{color:var(--blue);font-weight:600;cursor:pointer;}
+  .link.dim{color:var(--ink-faint);cursor:default;}
+  .row-actions{display:flex;gap:14px;color:var(--ink-faint);font-size:12.5px;}
+  .row-actions span{display:inline-flex;gap:4px;align-items:center;cursor:pointer;}
+  .row-actions span:hover{color:var(--blue);}
+  .toggle{width:34px;height:19px;border-radius:20px;background:var(--blue);position:relative;display:inline-block;}
+  .toggle::after{content:"";position:absolute;top:2px;right:2px;width:15px;height:15px;border-radius:50%;background:#fff;}
+  .toggle.off{background:#C4CCD6;}
+  .toggle.off::after{right:auto;left:2px;}
+  .vistoria-row td{background:var(--blue-soft) !important;}
+  .vistoria-row .pill{background:var(--proto);color:#fff;}
+
+  /* ---------- dropdown ---------- */
+  .dropdown{position:absolute;top:54px;left:14px;background:#fff;border:1px solid var(--line);
+    border-radius:9px;box-shadow:var(--shadow);min-width:210px;z-index:30;overflow:hidden;}
+  .dropdown div{padding:11px 16px;font-size:13.5px;border-bottom:1px solid #F0F2F5;}
+  .dropdown div:last-child{border-bottom:none;}
+  .dropdown div:hover{background:var(--blue-soft);color:var(--blue);}
+
+  /* ---------- modal ---------- */
+  .overlay{position:absolute;inset:0;background:rgba(12,22,38,.5);display:grid;place-items:center;z-index:40;padding:24px;}
+  .modal{background:#fff;border-radius:14px;box-shadow:var(--shadow);width:100%;max-width:860px;max-height:90vh;display:flex;flex-direction:column;overflow:hidden;}
+  .modal-sm{max-width:440px;}
+  .modal-head{display:flex;align-items:center;padding:20px 24px 0;}
+  .modal-head h2{margin:0;font-size:19px;font-weight:600;}
+  .modal-head .x{margin-left:auto;font-size:20px;color:var(--ink-faint);cursor:pointer;background:none;border:none;}
+  .modal-body{padding:22px 24px;overflow:auto;}
+  .modal-foot{display:flex;align-items:center;justify-content:flex-end;gap:18px;padding:16px 24px;border-top:1px solid var(--line);}
+
+  .tabs{display:flex;gap:28px;padding:14px 24px 0;border-bottom:1px solid var(--line);}
+  .tab{padding:0 2px 13px;font-size:13.5px;color:var(--ink-soft);font-weight:600;border-bottom:2.5px solid transparent;
+    cursor:pointer;display:flex;align-items:center;gap:7px;}
+  .tab.active{color:var(--blue);border-color:var(--blue-line);}
+  .tab .dot{width:7px;height:7px;border-radius:50%;background:var(--amber);}
+  .tab.done .dot{background:var(--green);}
+
+  /* form fields */
+  .field{position:relative;margin-bottom:16px;}
+  .field label{position:absolute;top:-7px;left:12px;background:#fff;padding:0 5px;font-size:11px;color:var(--ink-soft);}
+  .field input,.field textarea,.field select{width:100%;border:1.5px solid var(--line-strong);border-radius:8px;
+    padding:12px 13px;font-size:14px;color:var(--ink);outline:none;font-family:inherit;background:#fff;}
+  .field input:focus,.field textarea:focus,.field select:focus{border-color:var(--blue);}
+  .field .req{color:var(--red);}
+  .subhead{font-size:13px;font-weight:700;margin:6px 0 3px;}
+  .subhead+.muted{margin-bottom:12px;}
+  .muted{color:var(--ink-faint);font-size:12.5px;}
+  .radio-row{display:flex;gap:26px;margin-top:10px;}
+  .radio-row label{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer;}
+  .radio-row input{accent-color:var(--blue);width:17px;height:17px;}
+
+  .empty-pane{display:grid;place-items:center;color:var(--ink-faint);min-height:200px;text-align:center;gap:6px;}
+
+  /* ---------- matriz de termos ---------- */
+  .matrix-intro{margin-bottom:16px;}
+  .vist-toggle-info{background:var(--blue-soft);border:1px solid #CFE0F5;border-radius:9px;
+    padding:11px 14px;font-size:12.5px;color:var(--blue-deep);margin-bottom:18px;display:flex;gap:9px;align-items:center;}
+  .matrix{display:grid;grid-template-columns:96px 1fr 1fr 1.05fr;gap:10px;}
+  .matrix .corner{}
+  .matrix .colh{font-size:11.5px;font-weight:700;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.4px;
+    display:flex;align-items:flex-end;padding-bottom:4px;}
+  .matrix .rowh{font-size:12.5px;font-weight:700;color:var(--ink);display:flex;align-items:center;}
+  .cell{border:1.5px dashed var(--line-strong);border-radius:10px;padding:12px;min-height:92px;
+    display:flex;flex-direction:column;gap:6px;cursor:pointer;transition:.12s;background:#FCFDFE;}
+  .cell:hover{border-color:var(--blue);background:var(--blue-soft);}
+  .cell.filled{border-style:solid;border-color:#CFE0F5;background:#F6FAFE;}
+  .cell .code{font-size:11px;font-weight:800;color:var(--blue);letter-spacing:.5px;}
+  .cell .ttl{font-size:13px;font-weight:700;}
+  .cell .prev{font-size:11.5px;color:var(--ink-soft);line-height:1.4;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+  .cell .cta{margin-top:auto;font-size:11.5px;font-weight:700;color:var(--blue);display:flex;align-items:center;gap:5px;}
+  .cell.filled .cta{color:var(--green);}
+  .cell .check{color:var(--green);font-weight:800;}
+  .cell.merged{grid-row:span 2;justify-content:center;}
+  .cell.merged .span-note{font-size:10.5px;color:var(--ink-faint);font-weight:600;text-transform:uppercase;letter-spacing:.4px;}
+
+  /* term editor drawer */
+  #termEditor{position:absolute;inset:0;background:#fff;border-radius:14px;display:flex;flex-direction:column;z-index:5;}
+  #termEditor .te-head{padding:18px 24px;border-bottom:1px solid var(--line);}
+  #termEditor .te-sit{font-size:11.5px;font-weight:700;color:var(--blue);text-transform:uppercase;letter-spacing:.5px;}
+  #termEditor .te-ttl{font-size:18px;font-weight:600;margin-top:3px;}
+  #termEditor .te-body{padding:20px 24px;overflow:auto;flex:1;}
+  .var-bar{display:flex;flex-wrap:wrap;gap:7px;margin:4px 0 14px;}
+  .var-chip{background:#F0EAFB;color:var(--proto);border:1px solid #DECBF5;border-radius:6px;
+    padding:5px 10px;font-size:11.5px;font-weight:600;font-family:ui-monospace,Menlo,monospace;}
+  .var-chip:hover{background:var(--proto);color:#fff;}
+  #termText{width:100%;min-height:150px;border:1.5px solid var(--line-strong);border-radius:9px;
+    padding:13px;font-size:13.5px;line-height:1.6;outline:none;font-family:inherit;resize:vertical;}
+  #termText:focus{border-color:var(--blue);}
+  .preview-box{margin-top:16px;background:#F7F9FB;border:1px solid var(--line);border-left:3px solid var(--blue);
+    border-radius:8px;padding:14px 16px;font-size:13px;line-height:1.65;color:var(--ink);}
+  .preview-box .plabel{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--ink-faint);margin-bottom:7px;}
+  .preview-box .var{background:var(--blue-soft);color:var(--blue-deep);border-radius:4px;padding:0 4px;font-weight:600;}
+  .example-note{font-size:11px;color:var(--amber);background:var(--amber-soft);border-radius:6px;
+    padding:6px 10px;margin-top:12px;display:inline-block;}
+
+  /* ---------- editor de conteúdo ---------- */
+  #editorView{background:var(--editor-bg);flex:1;display:flex;flex-direction:column;overflow:auto;}
+  .ed-top{height:58px;background:var(--editor-bg);display:flex;align-items:center;padding:0 24px;gap:16px;border-bottom:1px solid #D4E2F2;}
+  .ed-top .back{font-size:18px;color:var(--ink-soft);cursor:pointer;background:none;border:none;}
+  .ed-top h2{font-size:18px;font-weight:600;margin:0;}
+  .ed-top h2 b{font-weight:700;}
+  .ed-body{flex:1;display:flex;gap:0;padding:18px 24px;gap:18px;}
+  .ed-side{width:230px;flex-shrink:0;display:flex;flex-direction:column;gap:10px;}
+  .sec-item{background:#fff;border-radius:9px;padding:11px 14px;font-size:13.5px;font-weight:600;
+    display:flex;align-items:center;gap:8px;cursor:pointer;border:1.5px solid transparent;}
+  .sec-item.active{background:#DCEAFB;border-color:#B9D4F5;}
+  .sec-item .cnt{margin-left:auto;font-size:11px;color:var(--ink-faint);font-weight:500;}
+  .sec-item .chk{color:var(--blue);}
+  .ed-canvas{flex:1;background:#fff;border-radius:11px;padding:22px 26px;min-height:420px;}
+  .ed-canvas h3{font-size:20px;font-weight:600;margin:0 0 18px;}
+  .q-item{display:flex;align-items:center;gap:14px;padding:14px 4px;border-bottom:1px solid #F0F2F5;}
+  .q-item .idx{color:var(--ink-faint);font-weight:600;width:14px;}
+  .q-item .qtype{color:var(--blue);font-size:15px;}
+  .q-item .qtext{font-size:14.5px;}
+  .add-item{display:flex;justify-content:center;padding:18px;color:var(--blue);font-weight:700;cursor:pointer;gap:7px;align-items:center;}
+  .add-item:hover{background:#F6FAFE;border-radius:9px;}
+
+  .type-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;}
+  .type-card{border:1.5px solid var(--line);border-radius:11px;padding:16px 8px;text-align:center;cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--ink-soft);}
+  .type-card .ti{font-size:22px;}
+  .type-card.sel{background:var(--blue);color:#fff;border-color:var(--blue);}
+  .type-card:hover:not(.sel){border-color:var(--blue);background:var(--blue-soft);}
+
+  /* ---------- conclusão ---------- */
+  #doneView{display:grid;place-items:center;padding:40px 20px;flex:1;overflow:auto;}
+  .done-card{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-sm);
+    max-width:560px;width:100%;padding:38px 40px;text-align:center;}
+  .done-card .seal{width:64px;height:64px;border-radius:50%;background:var(--green-soft);color:var(--green);
+    display:grid;place-items:center;font-size:32px;margin:0 auto 16px;}
+  .done-card h2{margin:0 0 6px;font-size:23px;}
+  .done-card p.sub{color:var(--ink-soft);margin:0 0 24px;}
+  .recap{text-align:left;background:#F7F9FB;border-radius:11px;padding:18px 20px;margin-bottom:24px;}
+  .recap .rline{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed var(--line);font-size:13.5px;}
+  .recap .rline:last-child{border-bottom:none;}
+  .recap .rline .k{color:var(--ink-soft);}
+  .recap .rline .v{font-weight:700;text-align:right;}
+  .recap .v .ok{color:var(--green);}
+
+  /* ---------- tira de jornada (liga os 3 protótipos) ---------- */
+  #journey{background:#241C17;color:#fff;display:flex;align-items:center;gap:8px;
+    padding:7px 16px;font-size:12px;flex-wrap:wrap;}
+  #journey .jl{font-weight:700;letter-spacing:.3px;opacity:.6;margin-right:4px;}
+  #journey a,#journey .jstep{color:#F3D8C6;text-decoration:none;background:rgba(234,106,46,.14);
+    border:1px solid rgba(234,106,46,.3);border-radius:20px;padding:4px 12px;font-weight:600;}
+  #journey a:hover{background:rgba(234,106,46,.28);color:#fff;}
+  #journey .jstep.on{background:#EA6A2E;color:#fff;border-color:#EA6A2E;}
+  #journey .jarrow{opacity:.4;}
+</style>
+</head>
+<body>
+
+<div id="journey">
+  <span class="jl">JORNADA DA VISTORIA</span>
+  <span class="jstep on">① Criação <small>(web)</small> ◄ você está aqui</span>
+  <span class="jarrow">→</span>
+  <a href="prototipo-inspecao-app.html">② Execução <small>(app)</small></a>
+  <span class="jarrow">→</span>
+  <a href="prototipo-relatorio-entregas.html">③ Resultados <small>(web)</small></a>
+</div>
+
+<div id="protoBar">
+  <span>🔬 Protótipo de validação de fluxo — dados fictícios, não é o produto final</span>
+  <div class="step-track" id="stepTrack"></div>
+  <button id="resetBtn" onclick="resetFlow()">↺ Recomeçar</button>
+</div>
+
+<div id="bench">
+  <!-- ESQUERDA: regras de negócio contextuais -->
+  <aside class="side">
+    <h3>Regras de negócio <span class="tag" id="ruleScreen">—</span></h3>
+    <div id="rulesList"></div>
+  </aside>
+
+  <!-- CENTRO: portal admin (enquadrado) -->
+  <div class="portal-frame">
+    <div id="app">
+      <nav id="nav">
+        <div class="logo">Q</div>
+        <div class="ico">▤</div>
+        <div class="ico active">▦</div>
+        <div class="ico">○</div>
+        <div class="ico">◔</div>
+        <div class="ico">▤</div>
+        <div class="ico">⚠</div>
+        <div class="ico">◉</div>
+      </nav>
+
+      <div id="main">
+        <div id="topbar">
+          <span style="font-size:18px;color:var(--ink-soft);">☰</span>
+          <div class="org">LONGI</div>
+          <span class="orgname">LONGITUDE / <b>São Paulo</b> ▾</span>
+          <div class="right"><span>👥</span><span>🔔</span><span>?</span><span>◉</span></div>
+        </div>
+
+        <div id="content"><!-- view rendered by JS --></div>
+        <div id="editorView" class="hidden"></div>
+        <div id="doneView" class="hidden"></div>
+      </div>
+
+      <!-- modal mount (absolute within the frame) -->
+      <div id="modalMount"></div>
+    </div>
+  </div>
+
+  <!-- DIREITA: navegação entre telas -->
+  <aside class="side navp">
+    <h3>Navegação entre telas</h3>
+    <div class="stepcount" id="stepCount"></div>
+    <div id="navSteps"></div>
+    <div class="nav-controls">
+      <button id="prevBtn" onclick="navGo(-1)">← Anterior</button>
+      <button id="nextBtn" class="primary" onclick="navGo(1)">Próxima →</button>
+    </div>
+    <div class="nav-legend">
+      Telas reais de referência: <b>T10–T25</b> (portal admin).<br>
+      A peça nova é a <b>Matriz de Termos</b> (passo 4).
+    </div>
+  </aside>
+</div>
+
+<script>
+/* ================= ESTADO ================= */
+const EXAMPLE = { cliente:"Maria Silva", unidade:"Apto 142 - Torre B", empreendimento:"Residencial Longitude", data:"08/06/2026" };
+const VARS = {
+  "{nome_cliente}":EXAMPLE.cliente, "{unidade}":EXAMPLE.unidade, "{empreendimento}":EXAMPLE.empreendimento,
+  "{data}":EXAMPLE.data, "{lista_nao_conformidades}":"1) Infiltração no teto do banheiro; 2) Porta do quarto desalinhada",
+  "{lista_concessoes}":"1) Tonalidade do rejunte fora do padrão — aceita pelo cliente"
+};
+
+// 5 termos: chave -> {sit, ttl, text}
+const TERMS = {
+  T1:{ sit:"1ª vistoria · Tudo conforme", ttl:"Entrega conforme",
+    text:"Eu, {nome_cliente}, declaro ter vistoriado a unidade {unidade} do empreendimento {empreendimento} em {data} e atesto que a entrega foi realizada em total conformidade, sem ressalvas. Recebo as chaves e dou plena quitação da vistoria de entrega."},
+  T2:{ sit:"1ª vistoria · Com não conformidade pendente", ttl:"Entrega com ressalvas",
+    text:"Eu, {nome_cliente}, vistoriei a unidade {unidade} ({empreendimento}) em {data} e registro as seguintes não conformidades pendentes de correção: {lista_nao_conformidades}. Declaro ciência de que a construtora se compromete a corrigi-las e que nova vistoria será agendada."},
+  T3:{ sit:"2ª ou mais vistoria · Com não conformidade pendente", ttl:"Reincidência de ressalvas",
+    text:"Eu, {nome_cliente}, retornei para nova vistoria da unidade {unidade} em {data} e constato que permanecem não conformidades não resolvidas: {lista_nao_conformidades}. Registro a reincidência e a não aceitação definitiva da entrega até a correção."},
+  T4:{ sit:"2ª ou mais vistoria · Tudo conforme", ttl:"Entrega aceita após correções",
+    text:"Eu, {nome_cliente}, retornei para nova vistoria da unidade {unidade} ({empreendimento}) em {data} e atesto que as não conformidades anteriormente apontadas foram corrigidas. Aceito a entrega da unidade e dou plena quitação."},
+  T5:{ sit:"Concessão · 1ª ou 2ª+ vistoria", ttl:"Entrega com concessão",
+    text:"Eu, {nome_cliente}, declaro que, embora a unidade {unidade} apresente os itens abaixo fora do padrão ideal, aceito recebê-la sob concessão, abrindo mão da exigência de correção: {lista_concessoes}. Dou por aceita a entrega em {data}."}
+};
+
+let state, savedTerms, sections;
+function init(){
+  state = { step:"types", finalidade:"vistoria", docName:"Vistoria de Entrega de Unidade", docCode:"VEU-001",
+            typeAbbr:"VEU", typeName:"Vistoria de Entrega de Unidade", modalTab:"info" };
+  savedTerms = {};            // chave -> texto editado (vazio = não configurado)
+  sections = [];              // [{name, items:[{type,text}]}]
+}
+init();
+
+/* ================= STEP TRACK ================= */
+const STEPS=[["types","Tipo"],["doc","Documento"],["terms","Termos"],["content","Conteúdo"],["done","Pronto"]];
+function stepIndexFor(s){
+  if(s==="types") return 0;
+  if(s==="doc") return 1;          // modal info/anexos/multas
+  if(s==="terms") return 2;        // modal aba configurações
+  if(s==="content") return 3;
+  if(s==="done") return 4;
+  return 0;
+}
+function renderTrack(){
+  // Step track agora vive no painel de navegação à direita (renderNav).
+  // Mantém um indicador compacto na faixa de protótipo.
+  const i = navIndex();
+  const el = document.getElementById("stepTrack");
+  if(el) el.innerHTML = `<span class="stp on">${i+1}/6 · ${NAV[i].label}</span>`;
+}
+
+/* ================= RENDER ROUTER ================= */
+const $content=document.getElementById("content");
+const $editor=document.getElementById("editorView");
+const $done=document.getElementById("doneView");
+const $modal=document.getElementById("modalMount");
+
+function render(){
+  $content.classList.add("hidden"); $editor.classList.add("hidden"); $done.classList.add("hidden");
+  $modal.innerHTML="";
+  if(state.step==="types"){ $content.classList.remove("hidden"); renderTypes(); if(state.typeModalOpen) drawTypeModal(); }
+  else if(state.step==="doc"){ $content.classList.remove("hidden"); renderDocList(); renderDocModal(); }
+  else if(state.step==="content"){ $editor.classList.remove("hidden"); renderEditor(); }
+  else if(state.step==="done"){ $done.classList.remove("hidden"); renderDone(); }
+  renderTrack();
+  renderRules();
+  renderNav();
+}
+
+/* ================= NAVEGAÇÃO + REGRAS (3-col) ================= */
+// 6 passos do fluxo, cada um com a tela-alvo e regras de negócio contextuais (ancoradas no discovery)
+const NAV = [
+  { key:"types", label:"Lista de Tipos", mref:"T10", scr:"Tipos",
+    desc:"Catálogo de tipos de documento do portal.",
+    goto:()=>{ state.step="types"; },
+    rules:[
+      ["RN-TIPO-01","Todo documento pertence a um Tipo de Documento. A vistoria de entrega é criada a partir de um tipo próprio (ex.: VEU)."],
+      ["RN-TIPO-02","O atalho \"Salvar e criar documento\" emenda a criação do tipo direto na criação do documento."],
+    ]},
+  { key:"createType", label:"Criar Tipo", mref:"T12", scr:"Novo Tipo",
+    desc:"Abreviação + Nome do novo tipo de documento.",
+    goto:()=>{ state.step="types"; state.typeModalOpen=true; },
+    rules:[
+      ["RN-TIPO-01","O tipo guarda só identidade (abreviação, nome). As regras de vistoria moram no Documento, não no Tipo."],
+    ]},
+  { key:"doc", label:"Novo Documento", mref:"T15", scr:"Modal · Infos",
+    desc:"Metadados + Finalidade (Inspeção × Vistoria de entrega).",
+    goto:()=>{ state.step="doc"; state.modalTab="info"; },
+    rules:[
+      ["RN-DOC-01","A criação do documento capta a casca (nome, código, versão). O conteúdo (seções/itens) é montado depois, em editor separado."],
+      ["RN-DOC-02","\"Finalidade = Vistoria de entrega\" é o ÚNICO gatilho que torna o documento uma vistoria (unifica a antiga redundância Finalidade × toggle)."],
+      ["RN-DOC-03","Só quando a finalidade é Vistoria a aba Configurações exibe os termos de aceite."],
+    ]},
+  { key:"terms", label:"Matriz de Termos", mref:"T19", scr:"Modal · Config",
+    desc:"A peça nova: 5 termos condicionais ao estado da vistoria.",
+    goto:()=>{ state.step="doc"; state.modalTab="config"; },
+    rules:[
+      ["RN-TERMO-01","São 5 termos: [1ª / 2ª+ vistoria] × [conforme / NC pendente / concessão]. A concessão é compartilhada entre 1ª e 2ª+."],
+      ["RN-TERMO-02","O termo exibido ao cliente é escolhido automaticamente pelo estado calculado da vistoria (NC tem prioridade)."],
+      ["RN-TERMO-03","Termos suportam variáveis ({nome_cliente}, {unidade}, {lista_nao_conformidades}…) interpoladas no momento da assinatura (pendência P1)."],
+      ["RN-TERMO-04","Salvar o documento exige os 5 termos configurados — sem validação silenciosa."],
+    ]},
+  { key:"content", label:"Editor de Conteúdo", mref:"T20", scr:"Editor",
+    desc:"Monta seções e itens da vistoria (etapa separada).",
+    goto:()=>{ if(sections.length===0) sections=[{name:"Sala / Estar",items:[]}]; state.step="content"; state.activeSection=0; },
+    rules:[
+      ["RN-CONT-01","O conteúdo da vistoria usa o mesmo editor de seções/itens das inspeções comuns — a vistoria reaproveita a estrutura existente."],
+      ["RN-CONT-02","Cada item escolhe um tipo de resposta (Conforme, Texto, Foto, Nota…)."],
+    ]},
+  { key:"done", label:"Concluído", mref:"—", scr:"Resumo",
+    desc:"Documento de vistoria criado. Resumo do que foi configurado.",
+    goto:()=>{ state.step="done"; },
+    rules:[
+      ["RN-FIM-01","O documento de vistoria está pronto para ser vinculado a unidades e usado em campo, onde o cliente assinará o termo correspondente."],
+    ]},
+];
+function navIndex(){
+  if(state.step==="types") return state.typeModalOpen ? 1 : 0;
+  if(state.step==="doc") return state.modalTab==="config" ? 3 : 2;
+  if(state.step==="content") return 4;
+  if(state.step==="done") return 5;
+  return 0;
+}
+function navTo(i){ state.typeModalOpen=false; NAV[i].goto(); state.termOpen=null; render(); }
+function navGo(d){ const n=navIndex()+d; if(n>=0&&n<NAV.length) navTo(n); }
+
+function renderRules(){
+  const i=navIndex();
+  document.getElementById("ruleScreen").textContent = NAV[i].scr;
+  document.getElementById("rulesList").innerHTML =
+    NAV[i].rules.map(r=>`<div class="rule"><div class="rid">${r[0]}</div><div class="rtxt">${r[1]}</div></div>`).join('');
+}
+function renderNav(){
+  const i=navIndex();
+  document.getElementById("stepCount").textContent = `Etapa ${i+1} de ${NAV.length}`;
+  document.getElementById("navSteps").innerHTML = NAV.map((s,k)=>`
+    <div class="navstep ${k===i?'active':''} ${k<i?'done':''}" onclick="navTo(${k})">
+      <div class="dot">${k<i?'✓':k+1}</div>
+      <div><div class="nlabel">${s.label} <span class="mref">${s.mref}</span></div>
+        <div class="ndesc">${s.desc}</div></div>
+    </div>`).join('');
+  document.getElementById("prevBtn").disabled = i===0;
+  const nb=document.getElementById("nextBtn");
+  nb.disabled = i===NAV.length-1;
+  nb.textContent = i===NAV.length-1 ? 'Fim' : 'Próxima →';
+}
+
+/* ---------- [1] Tipos de Documento ---------- */
+function renderTypes(){
+  $content.innerHTML = `
+    <p class="crumb"><b>Documentação</b><span class="sep">›</span>Tipos de Documentos ▾</p>
+    <div class="toolbar">
+      <button class="btn btn-primary" onclick="toggleTypeDrop()">+ Tipo de Documento</button>
+      <div class="search"><span>🔍</span><input placeholder="Buscar por Nome..."></div>
+      <div id="typeDrop" class="dropdown hidden">
+        <div onclick="openTypeModal()">Em Branco</div>
+        <div>Importar de um Arquivo CSV</div>
+        <div>Clonar de um Existente</div>
+      </div>
+    </div>
+    <table>
+      <thead><tr><th>Abreviação</th><th>Nome</th><th>Padrão</th><th>Documentos</th><th>Ações</th></tr></thead>
+      <tbody>
+        ${typeRow("IT","Instrução de trabalho")}
+        ${typeRow("CVE","Checklist de Vistoria para Entrega")}
+        ${typeRow("FVM","Ficha de Verificação de Materiais")}
+        ${typeRow("FV","FICHA DE VERIFICAÇÃO")}
+        ${typeRow("RIS","Registro de Inspeção de Serviço")}
+      </tbody>
+    </table>`;
+}
+function typeRow(a,n){
+  return `<tr><td><span class="pill">${a}</span></td><td>${n}</td><td>Não</td>
+    <td><span class="link">Visualizar</span></td>
+    <td><div class="row-actions"><span>✎ Editar</span><span>⧉ Duplicar</span><span>◷ Gatilhos</span><span>🗑 Excluir</span></div></td></tr>`;
+}
+function toggleTypeDrop(){ document.getElementById("typeDrop").classList.toggle("hidden"); }
+
+/* ---------- [2] Modal criar Tipo ---------- */
+function openTypeModal(){ state.typeModalOpen=true; render(); }
+function closeTypeModal(){ state.typeModalOpen=false; render(); }
+function drawTypeModal(){
+  $modal.innerHTML = `
+    <div class="overlay">
+      <div class="modal modal-sm">
+        <div class="modal-head"><h2>Criar Tipo de Documento</h2><button class="x" onclick="closeTypeModal()">✕</button></div>
+        <div class="modal-body">
+          <div class="field"><label>Abreviação</label><input id="tAbbr" value="${state.typeAbbr}"></div>
+          <div class="field"><label>Nome <span class="req">*</span></label><input id="tName" value="${state.typeName}"></div>
+          <div class="radio-row" style="margin-top:4px;"><label><span class="toggle off"></span> Definir como Documento Padrão</label></div>
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-ghost" onclick="closeTypeModal()">Cancelar</button>
+          <button class="btn btn-outline" onclick="saveType(false)">Salvar</button>
+          <button class="btn btn-primary" onclick="saveType(true)">Salvar e criar documento</button>
+        </div>
+      </div>
+    </div>`;
+}
+function saveType(thenDoc){
+  state.typeAbbr=document.getElementById("tAbbr").value || "VEU";
+  state.typeName=document.getElementById("tName").value || "Vistoria de Entrega de Unidade";
+  state.typeModalOpen=false;
+  if(thenDoc){ state.step="doc"; state.modalTab="info"; }
+  render();
+}
+
+/* ---------- [3] Lista de Documentos ---------- */
+function renderDocList(){
+  $content.innerHTML = `
+    <p class="crumb"><b>Documentação</b><span class="sep">›</span>Meus Documentos ▾</p>
+    <div class="toolbar">
+      <button class="btn btn-primary">+ Novo Documento</button>
+      <div class="search"><span>🔍</span><input placeholder="Buscar por Documento..."></div>
+    </div>
+    <table>
+      <thead><tr><th>Código</th><th>Documento</th><th>Tipo</th><th>Inspeções Vinc.</th><th>Ativo</th></tr></thead>
+      <tbody>
+        <tr><td>01</td><td>Alvenaria de vedação</td><td>Ficha de Verificação de Serviço</td><td><span class="link dim">Visualizar</span></td><td><span class="toggle"></span></td></tr>
+        <tr><td>1</td><td>Pisos</td><td>Checklist de Vistoria para Entrega</td><td><span class="link dim">Visualizar</span></td><td><span class="toggle"></span></td></tr>
+        <tr><td>FV42</td><td>ESTACA HÉLICE CONTINUA</td><td>FICHA DE VERIFICAÇÃO</td><td><span class="link dim">Visualizar</span></td><td><span class="toggle"></span></td></tr>
+      </tbody>
+    </table>`;
+}
+
+/* ---------- [4] Modal Novo Documento (4 abas) ---------- */
+function renderDocModal(){
+  const tab=state.modalTab;
+  const isVist = state.finalidade==="vistoria";
+  const cfgDone = isVist && Object.keys(savedTerms).length===5;
+  $modal.innerHTML = `
+    <div class="overlay">
+      <div class="modal" style="position:relative;">
+        <div class="modal-head"><h2>Novo Documento</h2><button class="x" onclick="cancelDoc()">✕</button></div>
+        <div class="tabs">
+          <div class="tab ${tab==='info'?'active':''}" onclick="setTab('info')">📄 Informações gerais</div>
+          <div class="tab ${tab==='anexos'?'active':''}" onclick="setTab('anexos')">🔗 Anexos</div>
+          <div class="tab ${tab==='multas'?'active':''}" onclick="setTab('multas')">⚠ Multas</div>
+          <div class="tab ${tab==='config'?'active':''} ${cfgDone?'done':''}" onclick="setTab('config')">
+            ⚙ Configurações ${isVist?`<span class="dot"></span>`:''}
+          </div>
+        </div>
+        <div class="modal-body" id="modalBody">${docTabBody(tab)}</div>
+        <div class="modal-foot">
+          <button class="btn btn-ghost" onclick="cancelDoc()">Cancelar</button>
+          <button class="btn btn-primary" ${isVist && !cfgDone ? 'disabled title="Configure os 5 termos"' : ''} onclick="saveDoc()">Salvar</button>
+        </div>
+        ${state.termOpen ? termEditorHTML() : ''}
+      </div>
+    </div>`;
+  if(state.termOpen) bindTermEditor();
+}
+function setTab(t){ state.modalTab=t; state.termOpen=null; render(); }
+
+function docTabBody(tab){
+  if(tab==="info"){
+    return `
+      <div class="field"><label>Tipo <span class="req">*</span></label><input value="${state.typeName}" readonly style="background:#F2F5F8;color:var(--ink-soft);"></div>
+      <div class="field"><label>Nome <span class="req">*</span></label><input id="dName" value="${state.docName}"></div>
+      <div class="field"><label>Código <span class="req">*</span></label><input id="dCode" value="${state.docCode}"></div>
+      <div class="field"><label>Versão <span class="req">*</span></label><input value="0"></div>
+      <div class="field"><label>Dica</label><input placeholder="Dica opcional para o inspetor"></div>
+      <div class="subhead">Finalidade do documento</div>
+      <div class="muted">Define para qual fim o documento será aplicado. <b>Vistoria de entrega</b> habilita os termos de aceite do cliente.</div>
+      <div class="radio-row">
+        <label><input type="radio" name="fin" ${state.finalidade==='inspecao'?'checked':''} onclick="setFin('inspecao')"> Inspeção</label>
+        <label><input type="radio" name="fin" ${state.finalidade==='vistoria'?'checked':''} onclick="setFin('vistoria')"> Vistoria de entrega</label>
+      </div>`;
+  }
+  if(tab==="anexos") return `<button class="btn btn-outline">+ Adicionar</button><div class="empty-pane">📎<div>Nenhum anexo adicionado</div></div>`;
+  if(tab==="multas") return `<div class="field"><label>Multas</label><select><option>Nenhum item encontrado</option></select></div><div class="empty-pane muted">Vínculo opcional de multas</div>`;
+  if(tab==="config") return configBody();
+}
+function setFin(f){ state.finalidade=f; render(); }
+
+/* ---------- [config / matriz de termos] ---------- */
+function configBody(){
+  if(state.finalidade!=="vistoria"){
+    return `<div class="empty-pane muted">⚙<div>Sem configurações de vistoria.<br>Defina <b>Finalidade = Vistoria de entrega</b> na aba Informações gerais.</div></div>`;
+  }
+  return `
+    <div class="vist-toggle-info">ℹ️ Este é um <b>Documento de vistoria de entrega de unidade</b>. Configure abaixo o termo exibido em cada situação — o cliente lê e assina o termo correspondente ao estado da vistoria.</div>
+    <div class="matrix-intro"><div class="subhead">Termos de entrega de unidade</div><div class="muted">5 termos conforme a situação. Clique numa célula para configurar.</div></div>
+    <div class="matrix">
+      <div class="corner"></div>
+      <div class="colh">Tudo conforme</div>
+      <div class="colh">Com NC pendente</div>
+      <div class="colh">Aceito sob concessão</div>
+
+      <div class="rowh">1ª vistoria</div>
+      ${cellHTML("T1")}
+      ${cellHTML("T2")}
+      ${cellHTML("T5",true)}
+
+      <div class="rowh">2ª+ vistoria</div>
+      ${cellHTML("T4")}
+      ${cellHTML("T3")}
+    </div>`;
+}
+function cellHTML(key,merged){
+  const filled = savedTerms[key]!==undefined;
+  const t = TERMS[key];
+  const prev = filled ? interpolatePlain(savedTerms[key]) : "";
+  return `<div class="cell ${filled?'filled':''} ${merged?'merged':''}" onclick="openTerm('${key}')">
+    <div class="code">${key}</div>
+    <div class="ttl">${t.ttl}</div>
+    ${merged?'<div class="span-note">1ª ou 2ª+ vistoria</div>':''}
+    ${filled?`<div class="prev">${prev}</div>`:''}
+    <div class="cta">${filled?`<span class="check">✓</span> Configurado · Editar`:'＋ Configurar termo'}</div>
+  </div>`;
+}
+
+/* ---------- term editor drawer ---------- */
+function openTerm(key){ state.termOpen=key; render(); }
+function termEditorHTML(){
+  const key=state.termOpen, t=TERMS[key];
+  const cur = savedTerms[key]!==undefined ? savedTerms[key] : t.text;
+  return `
+    <div id="termEditor">
+      <div class="te-head">
+        <div class="te-sit">${t.sit}</div>
+        <div class="te-ttl">${key} — ${t.ttl}</div>
+      </div>
+      <div class="te-body">
+        <div class="muted" style="margin-bottom:6px;">Texto do termo</div>
+        <div class="var-bar">
+          ${Object.keys(VARS).map(v=>`<span class="var-chip" onclick="insertVar('${v}')">${v}</span>`).join('')}
+        </div>
+        <textarea id="termText">${cur}</textarea>
+        <div class="preview-box">
+          <div class="plabel">Pré-visualização (com dados de exemplo)</div>
+          <div id="termPreview">${interpolateHTML(cur)}</div>
+        </div>
+        <span class="example-note">⚠ Texto de exemplo — não é redação jurídica oficial. Valida o conceito de variáveis.</span>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" onclick="closeTerm()">Cancelar</button>
+        <button class="btn btn-primary" onclick="saveTerm()">Salvar termo</button>
+      </div>
+    </div>`;
+}
+function bindTermEditor(){
+  const ta=document.getElementById("termText");
+  ta.addEventListener("input",()=>{ document.getElementById("termPreview").innerHTML=interpolateHTML(ta.value); });
+}
+function insertVar(v){
+  const ta=document.getElementById("termText");
+  const s=ta.selectionStart, e=ta.selectionEnd;
+  ta.value = ta.value.slice(0,s)+v+ta.value.slice(e);
+  ta.focus(); ta.selectionStart=ta.selectionEnd=s+v.length;
+  document.getElementById("termPreview").innerHTML=interpolateHTML(ta.value);
+}
+function saveTerm(){ savedTerms[state.termOpen]=document.getElementById("termText").value; state.termOpen=null; render(); }
+function closeTerm(){ state.termOpen=null; render(); }
+
+function interpolatePlain(txt){ let o=txt; for(const k in VARS) o=o.split(k).join(VARS[k]); return o; }
+function interpolateHTML(txt){
+  let o=txt;
+  for(const k in VARS){ o=o.split(k).join(`<span class="var">${VARS[k]}</span>`); }
+  return o;
+}
+
+function cancelDoc(){ state.step="types"; state.termOpen=null; state.typeModalOpen=false; render(); }
+function saveDoc(){
+  state.docName=document.getElementById("dName")?.value||state.docName;
+  state.docCode=document.getElementById("dCode")?.value||state.docCode;
+  state.step="content";
+  if(sections.length===0) sections=[{name:"Sala / Estar", items:[]}];
+  state.activeSection=0;
+  render();
+}
+
+/* ---------- [5] Editor de conteúdo ---------- */
+function renderEditor(){
+  const sec=sections[state.activeSection];
+  $editor.innerHTML = `
+    <div class="ed-top">
+      <button class="back" onclick="state.step='doc';state.modalTab='info';render()">←</button>
+      <h2>Editando: <b>${state.docName}</b></h2>
+      <button class="btn btn-primary" style="margin-left:auto;" onclick="finish()">Salvar</button>
+    </div>
+    <div class="ed-body">
+      <div class="ed-side">
+        <button class="btn btn-outline" onclick="addSection()">+ Nova Seção</button>
+        ${sections.map((s,i)=>`
+          <div class="sec-item ${i===state.activeSection?'active':''}" onclick="state.activeSection=${i};render()">
+            <span class="chk">✓</span> ${s.name} <span class="cnt">${s.items.length} ${s.items.length===1?'item':'itens'}</span>
+          </div>`).join('')}
+      </div>
+      <div class="ed-canvas">
+        <h3>${sec.name}</h3>
+        ${sec.items.map((it,i)=>`
+          <div class="q-item"><span class="idx">${i}</span><span class="qtype">${typeIcon(it.type)}</span><span class="qtext">${it.text}</span></div>`).join('')}
+        <div class="add-item" onclick="openTypeChooser()">＋ Novo Item</div>
+      </div>
+    </div>`;
+}
+function typeIcon(t){ return ({Conforme:"≣",Texto:"T",Foto:"📷",Nota:"⊞"})[t]||"≣"; }
+function addSection(){ sections.push({name:"Nova Seção "+(sections.length+1),items:[]}); state.activeSection=sections.length-1; render(); }
+
+function openTypeChooser(){
+  state.pendType="Conforme";
+  $modal.innerHTML = `
+    <div class="overlay"><div class="modal modal-sm">
+      <div class="modal-head"><h2>Escolha o tipo de resposta</h2><button class="x" onclick="render()">✕</button></div>
+      <div class="modal-body">
+        <div class="field" style="margin-bottom:18px;"><label>Pergunta</label><input id="qText" placeholder="Digite a sua pergunta" value="Acabamentos de acordo com o projeto"></div>
+        <div class="type-grid" id="typeGrid">
+          ${["Conforme","Texto","Foto","Nota"].map(t=>`<div class="type-card ${t==='Conforme'?'sel':''}" onclick="pickType('${t}')">
+            <span class="ti">${typeIcon(t)}</span>${t}</div>`).join('')}
+        </div>
+      </div>
+      <div class="modal-foot"><button class="btn btn-ghost" onclick="render()">Cancelar</button>
+        <button class="btn btn-primary" onclick="addItem()">Continuar</button></div>
+    </div></div>`;
+}
+function pickType(t){ state.pendType=t; document.querySelectorAll("#typeGrid .type-card").forEach(c=>c.classList.toggle("sel",c.textContent.trim()===t)); }
+function addItem(){
+  const txt=document.getElementById("qText").value||"Novo item";
+  sections[state.activeSection].items.push({type:state.pendType,text:txt});
+  render();
+}
+
+/* ---------- [6] Conclusão ---------- */
+function finish(){ state.step="done"; render(); }
+function renderDone(){
+  const nItems=sections.reduce((a,s)=>a+s.items.length,0);
+  $done.innerHTML = `
+    <div class="done-card">
+      <div class="seal">✓</div>
+      <h2>Documento de vistoria criado</h2>
+      <p class="sub">Fluxo de criação concluído. Veja o resumo do que foi configurado.</p>
+      <div class="recap">
+        <div class="rline"><span class="k">Tipo de documento</span><span class="v">${state.typeAbbr} · ${state.typeName}</span></div>
+        <div class="rline"><span class="k">Documento</span><span class="v">${state.docCode} · ${state.docName}</span></div>
+        <div class="rline"><span class="k">Finalidade</span><span class="v">Vistoria de entrega</span></div>
+        <div class="rline"><span class="k">Termos configurados</span><span class="v"><span class="ok">${Object.keys(savedTerms).length} de 5 ✓</span></span></div>
+        <div class="rline"><span class="k">Conteúdo</span><span class="v">${sections.length} seção(ões) · ${nItems} ${nItems===1?'item':'itens'}</span></div>
+      </div>
+      <button class="btn btn-primary" onclick="resetFlow()">↺ Recomeçar avaliação</button>
+    </div>`;
+}
+
+function resetFlow(){ init(); render(); }
+
+/* boot */
+render();
+</script>
+</body>
+</html>

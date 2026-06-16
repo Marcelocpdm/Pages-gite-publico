@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Protótipo — Relatório de Entregas de Unidade (QuizQuality)</title>
+<!--
+  Produto: QuizQuality
+  Autor: Marcelo (PM)
+  Data: 16 jun. 2026
+  Status: Protótipo de validação de fluxo (dados fictícios, sem backend)
+  Padrão visual: LARANJA-QUENTE, fiel aos dashboards reais (suporte.quizquality/home/dashboards):
+    sidebar escura quente + acentos laranja + chips pêssego + cards brancos + texto cinza-quente.
+  Layout: regras de negócio (esq.) | portal enquadrado (centro) | navegação entre telas (dir.)
+  Fecha o arco: criar (web, etapa 1) -> executar (app, etapa 2) -> consultar resultados (web, etapa 3).
+  Telas novas: T26 (mapa iluminado), T27 (dossiê do apto), T28 (termo assinado / snapshot).
+  Documento de origem: docs/spec-prototipo-relatorio-entregas.md
+-->
+<style>
+  :root{
+    /* paleta de produção (dashboards) */
+    --sidebar:#241C17; --sidebar-ico:#8A817A; --sidebar-line:#3A302A;
+    --orange:#EA6A2E; --orange-deep:#D2581F; --orange-soft:#FFF1E8;
+    --peach:#FBE7DC; --peach-line:#EFC4A8;
+    --green:#4FAE66; --green-soft:#E4F3E8; --green-deep:#357d49;
+    --red:#E0492E; --red-soft:#FBE6E0;
+    --amber:#EBB13D; --amber-soft:#FBF0D8; --amber-deep:#9a7320;
+    --blue:#2D87C9; --blue-soft:#E2EFF8; --blue-deep:#1f6296;
+    --ink:#33302C; --ink-soft:#6E6962; --ink-faint:#A39C94;
+    --line:#E8E3DE; --line-strong:#D8D1C9;
+    --bg:#F7F5F2; --white:#fff;
+    --proto:#6F2BD6;
+    --r:12px; --r-sm:8px;
+    --shadow:0 12px 40px rgba(60,40,20,.18);
+    --shadow-sm:0 2px 10px rgba(60,40,20,.07);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,sans-serif;font-size:14px;}
+  button{font-family:inherit;cursor:pointer;}
+  .hidden{display:none !important;}
+  .ic{width:17px;height:17px;display:inline-block;vertical-align:middle;flex-shrink:0;}
+
+  /* ---------- tira de jornada (liga os 3 protótipos) ---------- */
+  #journey{background:var(--sidebar);color:#fff;display:flex;align-items:center;gap:8px;
+    padding:7px 16px;font-size:12px;flex-wrap:wrap;}
+  #journey .jl{font-weight:700;letter-spacing:.3px;opacity:.6;margin-right:4px;}
+  #journey a,#journey .jstep{color:#F3D8C6;text-decoration:none;background:rgba(234,106,46,.14);
+    border:1px solid rgba(234,106,46,.3);border-radius:20px;padding:4px 12px;font-weight:600;}
+  #journey a:hover{background:rgba(234,106,46,.28);color:#fff;}
+  #journey .jstep.on{background:var(--orange);color:#fff;border-color:var(--orange);}
+  #journey .jarrow{opacity:.4;}
+
+  /* ---------- proto banner ---------- */
+  #protoBar{background:linear-gradient(90deg,var(--proto),#9B5DE0);color:#fff;
+    font-size:12.5px;padding:7px 16px;display:flex;align-items:center;gap:10px;font-weight:500;letter-spacing:.2px;}
+  #protoBar .step-track{margin-left:auto;display:flex;gap:6px;align-items:center;font-size:11px;opacity:.95;}
+  #protoBar .stp{padding:2px 9px;border-radius:20px;background:rgba(255,255,255,.18);white-space:nowrap;}
+  #protoBar .stp.on{background:#fff;color:var(--proto);font-weight:700;}
+  #resetBtn{margin-left:8px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.4);
+    color:#fff;border-radius:6px;padding:3px 10px;font-size:11px;}
+  #resetBtn:hover{background:rgba(255,255,255,.32);}
+
+  /* ---------- 3-col workbench ---------- */
+  #bench{display:grid;grid-template-columns:300px 1fr 320px;gap:20px;
+    padding:20px;max-width:1520px;margin:0 auto;align-items:start;}
+  .side{background:#fff;border-radius:12px;box-shadow:var(--shadow-sm);padding:17px;position:sticky;top:20px;}
+  .side h3{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--orange-deep);
+    margin:0 0 13px;display:flex;align-items:center;gap:8px;}
+  .side h3 .tag{margin-left:auto;font-size:10px;background:var(--orange-soft);color:var(--orange-deep);
+    padding:2px 8px;border-radius:20px;}
+  .portal-frame{background:#fff;border-radius:12px;box-shadow:var(--shadow);overflow:hidden;border:1px solid var(--line);}
+
+  /* rules */
+  .rule{border:1px solid var(--line);border-left:3px solid var(--orange);border-radius:9px;
+    padding:10px 12px;margin-bottom:10px;background:var(--orange-soft);animation:rfade .3s ease;}
+  .rule .rid{font-size:10.5px;font-weight:800;color:var(--orange-deep);letter-spacing:.4px;}
+  .rule .rtxt{font-size:12px;line-height:1.5;color:var(--ink-soft);margin-top:3px;}
+  @keyframes rfade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+
+  /* nav */
+  .stepcount{font-size:11px;color:var(--ink-faint);margin-bottom:12px;}
+  .navstep{display:flex;gap:10px;align-items:flex-start;padding:10px;border-radius:9px;cursor:pointer;
+    border:1px solid transparent;margin-bottom:5px;}
+  .navstep:hover{background:var(--bg);}
+  .navstep.active{background:var(--orange-soft);border-color:var(--peach-line);}
+  .navstep .dot{width:21px;height:21px;border-radius:50%;background:var(--line);color:var(--ink-soft);
+    display:grid;place-items:center;font-size:11px;font-weight:700;flex-shrink:0;}
+  .navstep.active .dot,.navstep.done .dot{background:var(--orange);color:#fff;}
+  .navstep .nlabel{font-size:12.5px;font-weight:600;line-height:1.25;}
+  .navstep .ndesc{font-size:11px;color:var(--ink-faint);margin-top:2px;line-height:1.35;}
+  .navstep .mref{font-size:10px;color:var(--orange-deep);font-weight:700;}
+  .nav-controls{display:flex;gap:9px;margin-top:13px;}
+  .nav-controls button{flex:1;border:1px solid var(--line);background:#fff;border-radius:8px;
+    padding:9px;font-size:12.5px;font-weight:600;color:var(--ink-soft);}
+  .nav-controls button:hover:not(:disabled){background:var(--bg);border-color:var(--orange);color:var(--orange-deep);}
+  .nav-controls button:disabled{opacity:.4;cursor:not-allowed;}
+  .nav-controls button.primary{background:var(--orange);color:#fff;border-color:var(--orange);}
+  .nav-legend{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:11px;color:var(--ink-faint);line-height:1.6;}
+
+  /* ---------- app shell (inside center frame) ---------- */
+  #app{display:flex;height:770px;position:relative;}
+  #nav{width:54px;background:var(--sidebar);display:flex;flex-direction:column;align-items:center;padding:12px 0;gap:3px;flex-shrink:0;}
+  #nav .logo{width:34px;height:34px;border-radius:9px;background:var(--orange);color:#fff;
+    display:grid;place-items:center;font-weight:800;font-size:18px;margin-bottom:12px;font-family:Georgia,serif;}
+  #nav .ico{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;color:var(--sidebar-ico);}
+  #nav .ico .ic{width:19px;height:19px;}
+  #nav .ico.active{background:var(--orange);color:#fff;}
+  #nav .ico:hover:not(.active){background:var(--sidebar-line);color:#fff;}
+
+  #main{flex:1;display:flex;flex-direction:column;min-width:0;overflow:hidden;background:var(--bg);}
+  #topbar{height:58px;background:#fff;border-bottom:1px solid var(--line);
+    display:flex;align-items:center;padding:0 20px;gap:14px;flex-shrink:0;}
+  #topbar .ham{color:var(--ink);display:grid;place-items:center;}
+  #topbar .org{display:flex;align-items:center;gap:9px;}
+  #topbar .org .av{width:30px;height:30px;border-radius:50%;background:#2E2A26;color:#fff;
+    display:grid;place-items:center;font-size:11px;font-weight:700;}
+  #topbar .org .on{font-size:13.5px;color:var(--ink-soft);} #topbar .org .on b{color:var(--orange);}
+  #topbar .org .ic{color:var(--ink-faint);width:14px;height:14px;}
+  #topbar .cta{background:var(--orange);color:#fff;border:none;border-radius:8px;padding:9px 16px;font-size:13.5px;font-weight:700;}
+  #topbar .cta:hover{background:var(--orange-deep);}
+  #topbar .right{margin-left:auto;display:flex;gap:16px;color:var(--ink-soft);align-items:center;}
+  #topbar .right .b{position:relative;display:grid;place-items:center;cursor:pointer;}
+  #topbar .right .b:hover{color:var(--orange-deep);}
+  #topbar .right .b .badge{position:absolute;top:-3px;right:-3px;width:8px;height:8px;border-radius:50%;background:var(--red);border:1.5px solid #fff;}
+
+  #content{padding:20px 24px;flex:1;overflow:auto;}
+
+  /* ---------- page header (breadcrumb + ações) ---------- */
+  .phead{display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap;}
+  .crumb{font-size:21px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:9px;margin:0;}
+  .crumb .root{color:var(--ink-faint);} .crumb .sep{color:var(--ink-faint);font-weight:400;}
+  .crumb .back{color:var(--orange-deep);cursor:pointer;font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:5px;}
+  .crumb .back:hover{text-decoration:underline;}
+  .phead .spacer{margin-left:auto;}
+
+  /* segmented toggle (produção) */
+  .seg{display:inline-flex;border:1px solid var(--peach-line);border-radius:22px;padding:3px;background:#fff;}
+  .seg .s{display:inline-flex;align-items:center;gap:6px;padding:7px 15px;font-size:12.5px;font-weight:600;
+    color:var(--ink-soft);border-radius:18px;cursor:pointer;}
+  .seg .s.on{background:var(--peach);color:var(--orange-deep);}
+  .seg .s .ic{width:15px;height:15px;}
+
+  /* filtros (chips de produção) */
+  .filters{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:16px;}
+  .chip{display:inline-flex;align-items:center;gap:7px;background:var(--peach);border:1px solid var(--peach-line);
+    color:var(--ink);border-radius:20px;padding:7px 13px;font-size:12.5px;font-weight:600;}
+  .chip .ck{color:var(--orange);width:14px;height:14px;}
+  .chip .cv{color:var(--ink-faint);width:13px;height:13px;}
+  .chip.dim{background:#F1EEEA;border-color:var(--line);color:var(--ink-faint);}
+
+  /* ---------- card de produção ---------- */
+  .card{background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow-sm);margin-bottom:16px;}
+  .card-head{display:flex;align-items:flex-start;padding:15px 18px 0;}
+  .card-head .ct{font-size:14.5px;font-weight:700;color:var(--ink);}
+  .card-head .cd{font-size:11.5px;color:var(--ink-faint);margin-top:3px;}
+  .card-head .dl{margin-left:auto;color:var(--orange);cursor:pointer;display:grid;place-items:center;}
+  .card-head .dl:hover{color:var(--orange-deep);}
+  .card-body{padding:16px 18px 18px;}
+
+  /* ---------- barra de distribuição (KPI síntese de produção) ---------- */
+  .dist{display:flex;border-radius:10px;overflow:hidden;border:1px solid var(--line);}
+  .dist .ds{padding:13px 15px;color:#fff;min-width:0;display:flex;flex-direction:column;gap:2px;}
+  .dist .ds .n{font-size:19px;font-weight:800;line-height:1;}
+  .dist .ds .l{font-size:11px;opacity:.95;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .dist .ds.tot{background:#2E2A26;}
+  .dist-legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:13px;}
+  .lg{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-soft);}
+  .lg .sw{width:11px;height:11px;border-radius:3px;display:inline-block;}
+
+  /* status tokens */
+  .st-ok{--c:var(--green);--cs:var(--green-soft);}
+  .st-nc{--c:var(--red);--cs:var(--red-soft);}
+  .st-prog{--c:var(--amber);--cs:var(--amber-soft);}
+  .st-pend{--c:var(--line-strong);--cs:#F0EDE9;}
+  .st-conc{--c:var(--blue);--cs:var(--blue-soft);}
+
+  /* ---------- mapa iluminado ---------- */
+  .map-wrap{overflow:auto;}
+  .map-grid{display:grid;gap:8px;min-width:430px;}
+  .map-row{display:grid;gap:8px;align-items:stretch;}
+  .pav-lbl{font-size:11px;font-weight:800;color:var(--ink-soft);text-align:right;padding-right:6px;align-self:center;line-height:1.2;}
+  .map-colhead{font-size:10.5px;font-weight:700;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.4px;text-align:center;padding-bottom:2px;}
+  .ucell{position:relative;border:1px solid var(--c);background:var(--cs);border-radius:9px;
+    min-height:56px;padding:7px 8px;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;transition:.12s;}
+  .ucell:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(60,40,20,.16);}
+  .ucell.empty{border-style:dashed;background:#fff;cursor:default;border-color:var(--line-strong);}
+  .ucell.empty:hover{transform:none;box-shadow:none;}
+  .ucell .uc-id{font-size:12px;font-weight:800;color:var(--ink);}
+  .ucell .uc-ico{position:absolute;top:6px;right:7px;color:var(--c);}
+  .ucell .uc-ico .ic{width:15px;height:15px;}
+  .ucell .uc-cli{font-size:10px;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .ucell .uc-rd{font-size:9.5px;color:var(--ink-faint);}
+  .ucell .tip{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);
+    background:var(--sidebar);color:#fff;border-radius:8px;padding:8px 11px;font-size:11px;line-height:1.45;
+    width:188px;z-index:20;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.15s;}
+  .ucell .tip .ts{font-weight:700;}
+  .ucell:hover .tip{opacity:1;}
+  .map-axisx{text-align:center;font-size:10px;font-weight:700;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.5px;margin-top:8px;}
+
+  /* ---------- lista ---------- */
+  table{width:100%;border-collapse:collapse;}
+  thead th{background:#FBFAF8;text-align:left;font-size:11px;letter-spacing:.5px;color:var(--ink-soft);
+    text-transform:uppercase;padding:11px 14px;border-bottom:1px solid var(--line);font-weight:700;}
+  tbody td{padding:12px 14px;border-bottom:1px solid #F2EFEB;font-size:13.5px;}
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr.click{cursor:pointer;} tbody tr.click:hover{background:#FBFAF8;}
+  .badge{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:6px;font-size:11.5px;font-weight:700;
+    background:var(--cs);color:var(--c);}
+  .badge .d{width:8px;height:8px;border-radius:50%;background:var(--c);}
+
+  /* ---------- AG Grid (tema Alpine adaptado ao laranja) ---------- */
+  .aggrid{--ag-border:#babfc7;--ag-row-border:#dde2eb;--ag-header-h:48px;--ag-row-h:44px;
+    border:1px solid var(--ag-border);border-radius:6px;overflow:hidden;background:#fff;color:#181d1f;
+    font-size:13.5px;box-shadow:var(--shadow-sm);}
+  .ag-toolbar{display:flex;align-items:center;gap:10px;padding:9px 11px;border-bottom:1px solid var(--ag-row-border);}
+  .ag-quick{display:flex;align-items:center;gap:7px;border:1px solid var(--ag-border);border-radius:6px;padding:6px 10px;color:var(--ink-faint);flex:0 0 250px;}
+  .ag-quick .ic{width:15px;height:15px;} .ag-quick input{border:none;outline:none;font:inherit;font-size:12.5px;flex:1;color:var(--ink);background:none;}
+  .ag-cols{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-soft);border:1px solid var(--ag-border);border-radius:6px;padding:6px 10px;cursor:pointer;}
+  .ag-cols .ic{width:14px;height:14px;}
+  .ag-scroll{overflow:auto;}
+  .ag-grid-table{width:100%;border-collapse:collapse;min-width:660px;}
+  .ag-grid-table thead th{height:var(--ag-header-h);background:#fff;border-bottom:1px solid var(--ag-border);
+    border-right:1px solid var(--ag-row-border);text-align:left;padding:0 16px;font-size:13px;font-weight:700;
+    color:#181d1f;text-transform:none;letter-spacing:0;vertical-align:middle;white-space:nowrap;position:relative;}
+  .ag-grid-table thead th:last-child{border-right:none;}
+  .ag-th-in{display:flex;align-items:center;gap:6px;}
+  .ag-sort{margin-left:auto;display:inline-flex;align-items:center;color:#b4bcc2;}
+  .ag-sort .ic{width:15px;height:15px;} .ag-sort.act{color:var(--orange-deep);}
+  .ag-menu{color:#b4bcc2;opacity:0;display:inline-flex;margin-left:2px;} .ag-menu .ic{width:14px;height:14px;}
+  .ag-grid-table thead th:hover .ag-menu{opacity:1;} .ag-grid-table thead th:hover .ag-sort:not(.act){color:#7d878d;}
+  tr.ag-float th{height:44px;background:#fff;border-bottom:1px solid var(--ag-border);border-right:1px solid var(--ag-row-border);padding:0 9px;font-weight:400;}
+  tr.ag-float th:last-child{border-right:none;}
+  .ag-ff{width:100%;height:30px;border:1px solid var(--ag-border);border-radius:5px;padding:0 8px;font:inherit;font-size:12.5px;color:var(--ink);outline:none;background:#fff;}
+  .ag-ff::placeholder{color:var(--ink-faint);} .ag-ff:focus{border-color:var(--orange);box-shadow:0 0 0 2px rgba(234,106,46,.18);}
+  .ag-grid-table tbody td{height:var(--ag-row-h);border-bottom:1px solid var(--ag-row-border);border-right:1px solid var(--ag-row-border);padding:0 16px;vertical-align:middle;}
+  .ag-grid-table tbody td:last-child{border-right:none;}
+  .ag-grid-table tbody tr:hover td{background:#f3f6f6;}
+  .ag-grid-table tbody tr.click{cursor:pointer;}
+  .ag-grid-table tbody tr.muted td{color:var(--ink-faint);}
+  .ag-num{font-variant-numeric:tabular-nums;}
+  .ag-statusbar{display:flex;align-items:center;gap:18px;padding:9px 14px;border-top:1px solid var(--ag-border);background:#fbfbfb;font-size:12.5px;color:var(--ink-soft);}
+  .ag-statusbar .sright{margin-left:auto;display:flex;align-items:center;gap:14px;}
+  .ag-statusbar b{color:var(--ink);} .ag-statusbar .pg{display:inline-flex;align-items:center;gap:9px;}
+  .ag-statusbar .pgbtn{width:24px;height:24px;border:1px solid var(--ag-border);border-radius:5px;display:grid;place-items:center;color:var(--ink-soft);}
+  .ag-statusbar .pgbtn.dis{opacity:.4;}
+  .block-head{padding:0 2px 11px;display:flex;align-items:flex-start;}
+  .block-head .ct{font-size:14.5px;font-weight:700;color:var(--ink);} .block-head .cd{font-size:11.5px;color:var(--ink-faint);margin-top:3px;}
+
+  /* assinatura por rodada (T27) */
+  .sig-chip{display:inline-flex;align-items:center;gap:7px;background:var(--green-soft);color:var(--green-deep);
+    border:1px solid #cde8d6;border-radius:8px;padding:6px 11px;font-size:12px;font-weight:600;margin-top:10px;}
+  .sig-chip .ic{width:15px;height:15px;} .sig-chip .mini{width:40px;height:20px;opacity:.85;}
+  .sig-chip.pend{background:#F0EDE9;color:var(--ink-faint);border-color:var(--line);}
+
+  /* ---------- dossiê (T27) ---------- */
+  .doss-head .dh-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+  .doss-head h2{font-size:18px;font-weight:700;margin:0;}
+  .doss-head .dh-meta{display:flex;gap:28px;margin-top:15px;flex-wrap:wrap;}
+  .doss-head .dm .k{font-size:11px;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.4px;}
+  .doss-head .dm .v{font-size:14px;margin-top:3px;font-weight:600;}
+  .sec-label{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--ink-faint);margin:4px 0 14px;}
+
+  .timeline{position:relative;padding-left:30px;}
+  .timeline::before{content:"";position:absolute;left:9px;top:6px;bottom:6px;width:2px;background:var(--line);}
+  .round{position:relative;margin-bottom:16px;}
+  .round .rnode{position:absolute;left:-30px;top:2px;width:20px;height:20px;border-radius:50%;
+    background:var(--c);color:#fff;display:grid;place-items:center;font-size:11px;font-weight:800;box-shadow:0 0 0 4px var(--bg);}
+  .round-card{background:#fff;border:1px solid var(--line);border-left:4px solid var(--c);border-radius:11px;padding:15px 17px;}
+  .round-card .rc-top{display:flex;align-items:center;gap:11px;flex-wrap:wrap;margin-bottom:4px;}
+  .round-card .rc-ttl{font-size:15px;font-weight:700;}
+  .round-card .rc-date{font-size:12px;color:var(--ink-faint);margin-left:auto;}
+  .round-card .rc-term{font-size:12.5px;color:var(--ink-soft);margin:6px 0 2px;}
+  .round-card .rc-term b{color:var(--orange-deep);}
+  .nc-block{margin-top:12px;border-top:1px dashed var(--line);padding-top:12px;}
+  .nc-block .nb-h{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:var(--ink-faint);margin-bottom:9px;}
+  .nc-item{display:flex;gap:11px;align-items:flex-start;margin-bottom:11px;}
+  .nc-item .photo{width:60px;height:60px;border-radius:9px;flex-shrink:0;display:grid;place-items:center;
+    color:#fff;background:linear-gradient(135deg,#b3a89c,#8a7d70);position:relative;}
+  .nc-item .photo .ic{width:22px;height:22px;}
+  .nc-item .photo span{position:absolute;bottom:3px;right:5px;font-size:8px;background:rgba(0,0,0,.45);padding:1px 4px;border-radius:4px;}
+  .nc-item .nc-txt .nq{font-size:13px;font-weight:600;}
+  .nc-item .nc-txt .nd{font-size:12px;color:var(--ink-soft);margin-top:2px;line-height:1.4;}
+  .carry{font-size:10.5px;color:var(--blue-deep);background:var(--blue-soft);border-radius:6px;padding:2px 8px;font-weight:700;margin-left:6px;}
+  .round-card .rc-actions{margin-top:13px;}
+  .btn{border:none;border-radius:8px;padding:9px 15px;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:7px;}
+  .btn-outline{background:#fff;border:1.5px solid var(--orange);color:var(--orange-deep);}
+  .btn-outline:hover{background:var(--orange-soft);}
+  .accept-note{font-size:12.5px;color:var(--green-deep);background:var(--green-soft);border-radius:8px;
+    padding:9px 12px;margin-top:10px;display:flex;gap:8px;align-items:center;}
+
+  /* empty state (produção: fundo pêssego) */
+  .empty{background:var(--orange-soft);border-radius:11px;padding:34px 20px;text-align:center;color:var(--ink-soft);
+    font-size:13.5px;line-height:1.6;}
+  .empty .ei{color:var(--peach-line);margin-bottom:8px;} .empty .ei .ic{width:34px;height:34px;}
+
+  /* ---------- termo assinado (T28) ---------- */
+  .termo-meta{background:var(--green-soft);border-radius:11px;padding:13px 16px;margin-bottom:14px;}
+  .termo-meta .tm-status{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--green-deep);}
+  .termo-meta.nc{background:var(--amber-soft);} .termo-meta.nc .tm-status{color:var(--amber-deep);}
+  .termo-meta .tm-name{font-size:16px;font-weight:700;margin-top:3px;}
+  .termo-meta .tm-code{font-size:11.5px;color:var(--ink-soft);margin-top:2px;}
+  .termo-scroll{border:1px solid var(--line);border-radius:11px;padding:18px 20px;font-size:13.5px;line-height:1.75;color:var(--ink);background:#fff;max-width:680px;}
+  .termo-scroll h4{margin:0 0 12px;font-size:15px;}
+  .termo-scroll .var{background:var(--orange-soft);color:var(--orange-deep);border-radius:4px;padding:0 4px;font-weight:600;}
+  .signed-block{margin-top:16px;border:1px solid var(--green-soft);border-radius:11px;overflow:hidden;max-width:680px;}
+  .signed-block .sb-canvas{background:#fff;padding:10px 16px;border-bottom:1px solid var(--line);}
+  .signed-block svg.sig{width:100%;height:84px;display:block;}
+  .signed-block .sb-meta{background:var(--green-soft);padding:11px 16px;font-size:12px;color:var(--ink-soft);line-height:1.55;}
+  .signed-block .sb-meta b{color:var(--ink);}
+  .termo-foot-note{font-size:11.5px;color:var(--ink-faint);margin:12px 0 0;display:flex;gap:7px;align-items:flex-start;max-width:680px;}
+  .termo-foot-note .ic{width:15px;height:15px;flex-shrink:0;margin-top:1px;}
+</style>
+</head>
+<body>
+
+<div id="journey">
+  <span class="jl">JORNADA DA VISTORIA</span>
+  <a href="prototipo-vistoria-criacao.html">① Criação <small>(web)</small></a>
+  <span class="jarrow">→</span>
+  <a href="prototipo-inspecao-app.html">② Execução <small>(app)</small></a>
+  <span class="jarrow">→</span>
+  <span class="jstep on">③ Resultados ◄ você está aqui</span>
+</div>
+
+<div id="protoBar">
+  <span>🔬 Protótipo de validação de fluxo — dados fictícios, não é o produto final</span>
+  <div class="step-track" id="stepTrack"></div>
+  <button id="resetBtn" onclick="resetFlow()">↺ Recomeçar</button>
+</div>
+
+<div id="bench">
+  <!-- ESQUERDA: regras de negócio contextuais -->
+  <aside class="side">
+    <h3>Regras de negócio <span class="tag" id="ruleScreen">—</span></h3>
+    <div id="rulesList"></div>
+  </aside>
+
+  <!-- CENTRO: portal admin enquadrado -->
+  <div class="portal-frame">
+    <div id="app">
+      <nav id="nav"></nav>
+      <div id="main">
+        <div id="topbar"></div>
+        <div id="content"><!-- view rendered by JS --></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DIREITA: navegação entre telas -->
+  <aside class="side navp">
+    <h3>Navegação entre telas</h3>
+    <div class="stepcount" id="stepCount"></div>
+    <div id="navSteps"></div>
+    <div class="nav-controls">
+      <button id="prevBtn" onclick="navGo(-1)">← Anterior</button>
+      <button id="nextBtn" class="primary" onclick="navGo(1)">Próxima →</button>
+    </div>
+    <div class="nav-legend">
+      Telas novas de relatório: <b>T26–T28</b> (portal admin).<br>
+      A peça nova é o <b>Mapa Iluminado</b> (T26) e o <b>Dossiê por apartamento</b> (T27).
+    </div>
+  </aside>
+</div>
+
+<script>
+/* ================= ÍCONES (SVG de linha, sem emoji estrutural) ================= */
+const S = (p,o="")=>`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ${o}>${p}</svg>`;
+const SVG = {
+  grid:    S('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>'),
+  layers:  S('<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>'),
+  map:     S('<polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/>'),
+  file:    S('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>'),
+  clip:    S('<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/>'),
+  check:   S('<polyline points="20 6 9 17 4 12"/>'),
+  list:    S('<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>'),
+  ham:     S('<line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>'),
+  chev:    S('<polyline points="6 9 12 15 18 9"/>'),
+  dl:      S('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>'),
+  bell:    S('<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>'),
+  help:    S('<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>'),
+  user:    S('<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>'),
+  swap:    S('<polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>'),
+  cam:     S('<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>'),
+  lock:    S('<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>'),
+  nodata:  S('<path d="M3 3l18 18"/><path d="M21 15V5a2 2 0 0 0-2-2H9"/><path d="M3 7v12a2 2 0 0 0 2 2h12"/>'),
+  back:    S('<line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>'),
+  search:  S('<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>'),
+  cols:    S('<rect x="3" y="3" width="6" height="18" rx="1"/><rect x="15" y="3" width="6" height="18" rx="1"/>'),
+  sortNeu: S('<polyline points="8 9 12 5 16 9"/><polyline points="16 15 12 19 8 15"/>'),
+  sortDown:S('<line x1="12" y1="5" x2="12" y2="19"/><polyline points="6 13 12 19 18 13"/>'),
+  pen:     S('<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/>')
+};
+
+/* ================= DADOS FICTÍCIOS ================= */
+/* Cenário coerente com os protótipos irmãos: Residencial Longitude, Torre B,
+   doc VEU, unidade-âncora Apto 142 (Maria Silva). */
+const EMPR = { nome:"Residencial Longitude", torre:"Torre B", doc:"VEU · Vistoria de Entrega de Unidade", periodo:"01 jan. 2026 à 16 jun. 2026" };
+
+/* status: ok=entregue conforme | nc=entregue com ressalvas | prog=em vistoria | pend=pendente */
+const STATUS = {
+  ok:   { cls:"st-ok",   ico:SVG.check, label:"Entregue conforme",     sw:"var(--green)" },
+  nc:   { cls:"st-nc",   ico:"!",        label:"Entregue c/ ressalvas", sw:"var(--red)"   },
+  prog: { cls:"st-prog", ico:"◔",        label:"Em vistoria",           sw:"var(--amber)" },
+  pend: { cls:"st-pend", ico:"·",        label:"Pendente",              sw:"var(--line-strong)" }
+};
+function statusIco(k){ const s=STATUS[k]; return s.ico===SVG.check?SVG.check:`<span style="font-weight:800;font-size:13px;">${s.ico}</span>`; }
+
+const TERM_TTL = {
+  T1:"Entrega conforme", T2:"Entrega com ressalvas", T3:"Reincidência de ressalvas",
+  T4:"Entrega aceita após correções", T5:"Entrega com concessão"
+};
+
+/* cada RODADA com termo tem sua própria assinatura (sign) — a inspeção 1 também é assinada. */
+const UNITS = [
+  { apt:"142", pav:4, pos:2, cliente:"Maria Silva", status:"ok", final:"T4",
+    rounds:[
+      { n:1, data:"15/06/2026", status:"nc", term:"T2",
+        sign:{ por:"Maria Silva", papel:"Cliente", data:"15/06/2026" },
+        ncs:[ {q:"Acabamentos de acordo com o projeto 05", d:"Trinca aparente na parede do hall.", carry:false},
+              {q:"Pintura sem falhas aparentes", d:"Respingo de tinta no rodapé da sala.", carry:false} ] },
+      { n:2, data:"22/06/2026", status:"ok", term:"T4",
+        sign:{ por:"Maria Silva", papel:"Cliente", data:"22/06/2026" },
+        ncs:[ {q:"Acabamentos de acordo com o projeto 05", d:"Trinca tratada e repintada — conforme na reinspeção.", carry:true},
+              {q:"Pintura sem falhas aparentes", d:"Rodapé corrigido — conforme.", carry:true} ] }
+    ] },
+
+  { apt:"141", pav:4, pos:1, cliente:"João Souza", status:"ok", final:"T1",
+    rounds:[ { n:1, data:"12/06/2026", status:"ok", term:"T1", sign:{ por:"João Souza", papel:"Cliente", data:"12/06/2026" }, ncs:[] } ] },
+
+  { apt:"143", pav:4, pos:3, cliente:"Ana Costa", status:"nc", final:"T2",
+    rounds:[ { n:1, data:"16/06/2026", status:"nc", term:"T2", sign:{ por:"Ana Costa", papel:"Cliente", data:"16/06/2026" },
+        ncs:[ {q:"Esquadrias sem folga", d:"Janela do quarto não veda — folga visível.", carry:false} ] } ] },
+
+  { apt:"144", pav:4, pos:4, cliente:"—", status:"pend", final:null, rounds:[] },
+
+  { apt:"132", pav:3, pos:2, cliente:"Carlos Lima", status:"ok", final:"T5",
+    rounds:[ { n:1, data:"10/06/2026", status:"conc", term:"T5", sign:{ por:"Carlos Lima", papel:"Cliente", data:"10/06/2026" },
+        ncs:[ {q:"Tonalidade do rejunte", d:"Rejunte fora do padrão ideal — aceito sob concessão pelo cliente.", carry:false} ] } ] },
+
+  { apt:"131", pav:3, pos:1, cliente:"Beatriz Rocha", status:"ok", final:"T1",
+    rounds:[ { n:1, data:"09/06/2026", status:"ok", term:"T1", sign:{ por:"Beatriz Rocha", papel:"Cliente", data:"09/06/2026" }, ncs:[] } ] },
+
+  { apt:"133", pav:3, pos:3, cliente:"Diego Alves", status:"prog", final:null,
+    rounds:[ { n:1, data:"16/06/2026", status:"andamento", term:null, ncs:[] } ] },
+
+  { apt:"134", pav:3, pos:4, cliente:"—", status:"pend", final:null, rounds:[] },
+
+  { apt:"122", pav:2, pos:2, cliente:"Eduarda Pinto", status:"ok", final:"T1",
+    rounds:[ { n:1, data:"05/06/2026", status:"ok", term:"T1", sign:{ por:"Eduarda Pinto", papel:"Cliente", data:"05/06/2026" }, ncs:[] } ] },
+
+  { apt:"121", pav:2, pos:1, cliente:"Felipe Nunes", status:"nc", final:"T3",
+    rounds:[
+      { n:1, data:"02/06/2026", status:"nc", term:"T2", sign:{ por:"Felipe Nunes", papel:"Cliente", data:"02/06/2026" },
+        ncs:[ {q:"Piso sem desnível", d:"Desnível perceptível no piso da cozinha.", carry:false} ] },
+      { n:2, data:"11/06/2026", status:"nc", term:"T3", sign:{ por:"Felipe Nunes", papel:"Cliente", data:"11/06/2026" },
+        ncs:[ {q:"Piso sem desnível", d:"Desnível permanece — não corrigido na 2ª vistoria.", carry:true} ] }
+    ] },
+
+  { apt:"123", pav:2, pos:3, cliente:"—", status:"pend", final:null, rounds:[] },
+  { apt:"124", pav:2, pos:4, cliente:"Gustavo Reis", status:"prog", final:null,
+    rounds:[ { n:1, data:"16/06/2026", status:"andamento", term:null, ncs:[] } ] },
+
+  { apt:"112", pav:1, pos:2, cliente:"Helena Dias", status:"ok", final:"T1",
+    rounds:[ { n:1, data:"01/06/2026", status:"ok", term:"T1", sign:{ por:"Helena Dias", papel:"Cliente", data:"01/06/2026" }, ncs:[] } ] },
+  { apt:"111", pav:1, pos:1, cliente:"Igor Melo", status:"ok", final:"T4",
+    rounds:[
+      { n:1, data:"28/05/2026", status:"nc", term:"T2", sign:{ por:"Igor Melo", papel:"Cliente", data:"28/05/2026" },
+        ncs:[ {q:"Tomadas energizadas", d:"Tomada da sala sem energia.", carry:false} ] },
+      { n:2, data:"04/06/2026", status:"ok", term:"T4", sign:{ por:"Igor Melo", papel:"Cliente", data:"04/06/2026" },
+        ncs:[ {q:"Tomadas energizadas", d:"Circuito refeito — tomada energizada na reinspeção.", carry:true} ] }
+    ] },
+  { apt:"113", pav:1, pos:3, cliente:"—", status:"pend", final:null, rounds:[] },
+  { apt:"114", pav:1, pos:4, cliente:"—", status:"pend", final:null, rounds:[] }
+];
+function signedRounds(u){ return u.rounds.filter(r=>r.sign); }
+const PAVS = [4,3,2,1], COLS = [1,2,3,4];
+function unitAt(pav,pos){ return UNITS.find(u=>u.pav===pav&&u.pos===pos); }
+function kpi(s){ return UNITS.filter(u=>u.status===s).length; }
+
+const SIG_PATH = "M 22 58 q 18 -38 36 -2 t 36 -2 q 14 -26 28 -4 t 32 6 M 150 26 l 9 38 M 172 30 q 24 9 5 28";
+
+/* ================= ESTADO ================= */
+let state;
+function init(){ state = { step:"map", view:"map", unit:null, termRoundN:null }; }
+init();
+
+/* ================= NAV (passos didáticos) ================= */
+const NAV = [
+  { key:"map", label:"Mapa de Entregas", mref:"T26", scr:"Mapa",
+    desc:"Visão do empreendimento: mapa iluminado pavimento × apartamento.",
+    rules:[
+      ["RN-REL-01","O relatório consolida, por empreendimento/torre, o status de entrega de cada unidade: conforme, com ressalvas, em vistoria ou pendente."],
+      ["RN-REL-02","O mapa iluminado posiciona cada apartamento na grade pavimento × posição — leitura espacial do progresso da torre."],
+      ["RN-REL-03","Alternável Mapa / Lista. A lista traz os mesmos dados em tabela (cliente, rodadas, última vistoria) para densidade e busca."]
+    ]},
+  { key:"dossie", label:"Dossiê do Apartamento", mref:"T27", scr:"Dossiê",
+    desc:"Documentação da vistoria do apartamento: timeline de rodadas e evidências.",
+    rules:[
+      ["RN-DOSS-01","O dossiê reúne a documentação completa da unidade: status final, termo aceito e o histórico de rodadas de vistoria."],
+      ["RN-DOSS-02","Cada rodada registra resultado, termo aplicado (T1–T5) e as não conformidades com suas evidências (fotos)."],
+      ["RN-EVID-01","As evidências aparecem ACUMULADAS entre rodadas — o que foi apontado na 1ª vistoria e como evoluiu na 2ª (Feature A, só na UI)."]
+    ]},
+  { key:"termo", label:"Termo Assinado", mref:"T28", scr:"Termo",
+    desc:"Snapshot read-only do termo aceito pelo cliente (espelha o M08 do app).",
+    rules:[
+      ["RN-VIEW-03","O termo assinado é read-only: texto EXATO aceito (snapshot), traço da assinatura e metadados de quem/quando."],
+      ["RN-TERMO-04","O texto é congelado no aceite — edições futuras do template não alteram este documento (valor de auditoria)."],
+      ["RN-VIEW-02","É a continuidade do que o cliente assinou no app: o mesmo snapshot agora consultável no portal pelo gestor."]
+    ]}
+];
+function navIndex(){ return state.step==="map"?0 : state.step==="dossie"?1 : 2; }
+function navTo(i){
+  if(i===0){ state.step="map"; }
+  else if(i===1){ if(!state.unit) state.unit=UNITS.find(u=>u.apt==="142"); state.step="dossie"; }
+  else {
+    if(!state.unit) state.unit=UNITS.find(u=>u.apt==="142");
+    const sr=signedRounds(state.unit); state.termRoundN = sr.length?sr[sr.length-1].n:null;
+    state.step="termo";
+  }
+  render();
+}
+function navGo(d){ const n=navIndex()+d; if(n>=0&&n<NAV.length) navTo(n); }
+
+/* ================= CHROME (sidebar + topbar) ================= */
+function renderChrome(){
+  document.getElementById("nav").innerHTML = `
+    <div class="logo">Q</div>
+    <div class="ico active" title="Dashboards">${SVG.grid}</div>
+    <div class="ico">${SVG.layers}</div>
+    <div class="ico">${SVG.map}</div>
+    <div class="ico">${SVG.file}</div>
+    <div class="ico">${SVG.clip}</div>`;
+  document.getElementById("topbar").innerHTML = `
+    <span class="ham">${SVG.ham}</span>
+    <div class="org"><span class="av">RL</span>
+      <span class="on">São Paulo / <b>Residencial Longitude</b></span>${SVG.chev}</div>
+    <button class="cta">Criar Inspeção</button>
+    <div class="right">
+      <span class="b">${SVG.swap}</span>
+      <span class="b">${SVG.bell}<span class="badge"></span></span>
+      <span class="b">${SVG.help}</span>
+      <span class="b">${SVG.user}</span>
+    </div>`;
+}
+
+/* ================= ROUTER ================= */
+const $content=document.getElementById("content");
+function render(){
+  renderChrome();
+  if(state.step==="map") renderMap();
+  else if(state.step==="dossie") renderDossie();
+  else renderTermo();
+  renderRules(); renderNav(); renderTrack();
+}
+function renderTrack(){
+  const i=navIndex();
+  document.getElementById("stepTrack").innerHTML = `<span class="stp on">${i+1}/3 · ${NAV[i].label}</span>`;
+}
+function renderRules(){
+  const i=navIndex();
+  document.getElementById("ruleScreen").textContent = NAV[i].scr;
+  document.getElementById("rulesList").innerHTML =
+    NAV[i].rules.map(r=>`<div class="rule"><div class="rid">${r[0]}</div><div class="rtxt">${r[1]}</div></div>`).join('');
+}
+function renderNav(){
+  const i=navIndex();
+  document.getElementById("stepCount").textContent = `Etapa ${i+1} de ${NAV.length}`;
+  document.getElementById("navSteps").innerHTML = NAV.map((s,k)=>`
+    <div class="navstep ${k===i?'active':''} ${k<i?'done':''}" onclick="navTo(${k})">
+      <div class="dot">${k<i?'✓':k+1}</div>
+      <div><div class="nlabel">${s.label} <span class="mref">${s.mref}</span></div>
+        <div class="ndesc">${s.desc}</div></div>
+    </div>`).join('');
+  document.getElementById("prevBtn").disabled = i===0;
+  const nb=document.getElementById("nextBtn");
+  nb.disabled = i===NAV.length-1; nb.textContent = i===NAV.length-1 ? 'Fim' : 'Próxima →';
+}
+
+/* helper: card de produção */
+function card(title, subtitle, body){
+  return `<div class="card">
+    <div class="card-head"><div><div class="ct">${title}</div><div class="cd">${subtitle}</div></div>
+      <span class="dl" title="Exportar">${SVG.dl}</span></div>
+    <div class="card-body">${body}</div></div>`;
+}
+function filterRow(){
+  return `<div class="filters">
+    <span class="chip"><span class="ck">${SVG.check}</span>${EMPR.nome}<span class="cv">${SVG.chev}</span></span>
+    <span class="chip"><span class="ck">${SVG.check}</span>${EMPR.torre}<span class="cv">${SVG.chev}</span></span>
+    <span class="chip"><span class="ck">${SVG.check}</span>VEU · Vistoria<span class="cv">${SVG.chev}</span></span>
+    <span class="chip"><span class="ck">${SVG.check}</span>Últimos 6 meses<span class="cv">${SVG.chev}</span></span>
+    <span class="chip dim">Status: Todos<span class="cv">${SVG.chev}</span></span>
+  </div>`;
+}
+
+/* ---------- T26 — Mapa iluminado ---------- */
+function renderMap(){
+  const total=UNITS.length, segs=[["ok",kpi("ok")],["nc",kpi("nc")],["prog",kpi("prog")],["pend",kpi("pend")]];
+  const distBar = `<div class="dist">
+      ${segs.map(([k,n])=>{ const s=STATUS[k]; const pct=Math.round(n/total*100);
+        const dark=k==="pend"; return `<div class="ds ${s.cls}" style="flex:${n||0.0001};background:${dark?'#EFECE8':s.sw};color:${dark?'var(--ink-soft)':'#fff'}">
+          <span class="n">${n}</span><span class="l">${s.label} · ${pct}%</span></div>`; }).join('')}
+      <div class="ds tot" style="flex:0 0 auto;"><span class="n">${total}</span><span class="l">Total</span></div>
+    </div>
+    <div class="dist-legend">
+      ${Object.keys(STATUS).map(k=>{const s=STATUS[k];return `<span class="lg"><span class="sw" style="background:${s.sw}"></span>${s.label}</span>`;}).join('')}
+    </div>`;
+
+  const toggle = `<div class="seg">
+      <div class="s ${state.view==='map'?'on':''}" onclick="setView('map')">${SVG.grid} Mapa</div>
+      <div class="s ${state.view==='list'?'on':''}" onclick="setView('list')">${SVG.list} Lista</div>
+    </div>`;
+
+  const second = state.view==='map'
+    ? card("Mapa de entregas — "+EMPR.torre, "Pavimento × apartamento · clique numa unidade para abrir o dossiê", mapGridHTML())
+    : `<div class="block-head"><div><div class="ct">Unidades — ${EMPR.torre}</div>
+        <div class="cd">Tabela de entregas · clique numa linha para abrir o dossiê</div></div></div>${listHTML()}`;
+
+  $content.innerHTML = `
+    <div class="phead">
+      <h2 class="crumb"><span class="root">Dashboards</span><span class="sep">›</span>Entregas de Unidade ${SVG.chev}</h2>
+      <div class="spacer"></div>${toggle}
+    </div>
+    ${filterRow()}
+    ${card("Distribuição das entregas por status", `${EMPR.doc} · ${EMPR.periodo}`, distBar)}
+    ${second}`;
+}
+function setView(v){ state.view=v; renderMap(); }
+
+function mapGridHTML(){
+  const colTmpl = `52px repeat(${COLS.length}, 1fr)`;
+  const head = `<div class="map-row" style="grid-template-columns:${colTmpl}">
+      <div></div>${COLS.map(c=>`<div class="map-colhead">Coluna ${c}</div>`).join('')}</div>`;
+  const rows = PAVS.map(pav=>`
+    <div class="map-row" style="grid-template-columns:${colTmpl}">
+      <div class="pav-lbl">${pav}º<br>pav.</div>
+      ${COLS.map(c=>{ const u=unitAt(pav,c); return u?ucellHTML(u):`<div class="ucell empty"><div class="uc-id" style="color:var(--ink-faint)">—</div></div>`; }).join('')}
+    </div>`).join('');
+  return `<div class="map-wrap"><div class="map-grid">${head}${rows}</div></div>
+    <div class="map-axisx">← Pavimentos na vertical · apartamentos na horizontal →</div>`;
+}
+function ucellHTML(u){
+  const s=STATUS[u.status];
+  const rd = u.rounds.length ? `${u.rounds.length} rodada${u.rounds.length>1?'s':''}` : 'sem vistoria';
+  const tip = `<div class="tip"><span class="ts">Apto ${u.apt} · ${EMPR.torre}</span><br>
+      ${u.cliente!=='—'?u.cliente+'<br>':''}${s.label}<br>${rd}${u.final?` · termo ${u.final}`:''}</div>`;
+  const onclick = u.status==='pend' ? '' : `onclick="openDossie('${u.apt}')"`;
+  return `<div class="ucell ${s.cls}" ${onclick}>
+      <div class="uc-ico">${statusIco(u.status)}</div>
+      <div class="uc-id">Apto ${u.apt}</div>
+      <div><div class="uc-cli">${u.cliente}</div><div class="uc-rd">${rd}</div></div>
+      ${tip}
+    </div>`;
+}
+function listHTML(){
+  // cabeçalho estilo AG Grid: 'Unidade' é a coluna ordenada (desc), demais com ordenação neutra
+  const cols = [
+    {t:"Unidade", sort:"down", ff:"Filtrar..."},
+    {t:"Cliente", sort:"neu",  ff:"Filtrar..."},
+    {t:"Status de entrega", sort:"neu", ff:"Todos"},
+    {t:"Termo aceito", sort:"neu", ff:"Filtrar..."},
+    {t:"Rodadas", sort:"neu", ff:""},
+    {t:"Última vistoria", sort:"neu", ff:"dd/mm/aaaa"}
+  ];
+  const th = cols.map(c=>`<th><div class="ag-th-in"><span>${c.t}</span>
+      <span class="ag-sort ${c.sort==='down'?'act':''}">${c.sort==='down'?SVG.sortDown:SVG.sortNeu}</span>
+      <span class="ag-menu">${SVG.ham}</span></div></th>`).join('');
+  const ff = cols.map(c=>`<th>${c.ff!==''?`<input class="ag-ff" placeholder="${c.ff}">`:''}</th>`).join('');
+  const rows = UNITS.slice().sort((a,b)=>b.pav-a.pav||a.pos-b.pos).map(u=>{
+    const s=STATUS[u.status];
+    const last = u.rounds.length ? u.rounds[u.rounds.length-1].data : '—';
+    const muted = u.status==='pend';
+    const click = muted ? 'muted' : `click" onclick="openDossie('${u.apt}')`;
+    return `<tr class="${click}">
+      <td><b>Apto ${u.apt}</b> · ${EMPR.torre}</td>
+      <td>${u.cliente}</td>
+      <td><span class="badge ${s.cls}"><span class="d"></span>${s.label}</span></td>
+      <td>${u.final?u.final+' · '+TERM_TTL[u.final]:'—'}</td>
+      <td class="ag-num">${u.rounds.length||'—'}</td>
+      <td class="ag-num">${last}</td>
+    </tr>`;
+  }).join('');
+  const n=UNITS.length, entregues=kpi('ok')+kpi('nc');
+  return `<div class="aggrid">
+    <div class="ag-toolbar">
+      <span class="ag-quick">${SVG.search}<input placeholder="Busca rápida em todas as colunas..."></span>
+      <span class="ag-cols">${SVG.cols} Colunas</span>
+    </div>
+    <div class="ag-scroll"><table class="ag-grid-table">
+      <thead><tr>${th}</tr><tr class="ag-float">${ff}</tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>
+    <div class="ag-statusbar">
+      <span>Total de linhas: <b>${n}</b> · entregues: <b>${entregues}</b></span>
+      <span class="sright">
+        <span>1 a ${n} de ${n}</span>
+        <span class="pg"><span class="pgbtn dis">‹</span><b>1</b><span class="pgbtn dis">›</span></span>
+      </span>
+    </div>
+  </div>`;
+}
+function openDossie(apt){ state.unit=UNITS.find(u=>u.apt===apt); state.step="dossie"; render(); }
+
+/* ---------- T27 — Dossiê do apartamento ---------- */
+function roundStatusMeta(rs){
+  if(rs==="ok") return {cls:"st-ok", txt:"Conforme"};
+  if(rs==="conc") return {cls:"st-conc", txt:"Aceito sob concessão"};
+  if(rs==="andamento") return {cls:"st-prog", txt:"Em andamento"};
+  return {cls:"st-nc", txt:"Com não conformidade"};
+}
+function renderDossie(){
+  const u=state.unit, s=STATUS[u.status];
+  const finalLine = u.final
+    ? `<span class="badge ${s.cls}"><span class="d"></span>${s.label}</span> <span style="font-size:12.5px;color:var(--ink-soft);">Termo final: <b>${u.final} · ${TERM_TTL[u.final]}</b></span>`
+    : `<span class="badge ${s.cls}"><span class="d"></span>${s.label}</span>`;
+  const head = `
+    <div class="doss-head">
+      <div class="dh-top"><h2>Apto ${u.apt} — ${EMPR.torre}</h2>${finalLine}</div>
+      <div class="dh-meta">
+        <div class="dm"><div class="k">Cliente</div><div class="v">${u.cliente}</div></div>
+        <div class="dm"><div class="k">Empreendimento</div><div class="v">${EMPR.nome}</div></div>
+        <div class="dm"><div class="k">Documento</div><div class="v">${EMPR.doc}</div></div>
+        <div class="dm"><div class="k">Rodadas de vistoria</div><div class="v">${u.rounds.length||'—'}</div></div>
+      </div>
+    </div>`;
+  const rounds = u.rounds.length ? u.rounds.map((r,idx)=>roundCardHTML(u,r,idx)).join('')
+    : `<div class="empty"><div class="ei">${SVG.nodata}</div>Sem rodadas de vistoria registradas para esta unidade.</div>`;
+  $content.innerHTML = `
+    <div class="phead">
+      <h2 class="crumb"><span class="back" onclick="navTo(0)">${SVG.back} Mapa de Entregas</span><span class="sep">›</span>Apto ${u.apt} · ${EMPR.torre}</h2>
+    </div>
+    ${card("Dossiê do apartamento", `${EMPR.nome} · ${EMPR.doc}`, head)}
+    <div class="sec-label">Histórico de rodadas</div>
+    <div class="timeline">${rounds}</div>`;
+}
+function roundCardHTML(u,r,idx){
+  const m=roundStatusMeta(r.status);
+  const ordinal = `${r.n}ª vistoria`;
+  const ncs = r.ncs.length ? `
+    <div class="nc-block">
+      <div class="nb-h">Não conformidades & evidências</div>
+      ${r.ncs.map(nc=>`
+        <div class="nc-item">
+          <div class="photo">${SVG.cam}<span>foto</span></div>
+          <div class="nc-txt"><div class="nq">${nc.q}${nc.carry?'<span class="carry">↩ vem da 1ª vistoria</span>':''}</div>
+            <div class="nd">${nc.d}</div></div>
+        </div>`).join('')}
+    </div>` : (r.status==='ok' ? `<div class="accept-note">${SVG.check} Rodada sem não conformidades.</div>` : '');
+  const termLine = r.term ? `<div class="rc-term">Termo aplicado: <b>${r.term} · ${TERM_TTL[r.term]}</b></div>` : `<div class="rc-term">Vistoria em andamento — termo ainda não aplicado.</div>`;
+  const sigMini = `<svg class="mini" viewBox="0 0 250 84" preserveAspectRatio="xMidYMid meet"><path d="${SIG_PATH}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const signBlock = r.sign
+    ? `<div class="sig-chip">${SVG.pen}<span>Assinado por <b>${r.sign.por}</b> · ${r.sign.data}</span>${sigMini}</div>`
+    : (r.status==='andamento' ? `<div class="sig-chip pend">${SVG.pen}<span>Aguardando assinatura do cliente</span></div>` : '');
+  const action = r.sign ? `<div class="rc-actions"><button class="btn btn-outline" onclick="openTermo('${u.apt}',${r.n})">${SVG.file} Ver termo assinado (${r.term})</button></div>` : '';
+  return `<div class="round ${m.cls}">
+    <div class="rnode">${r.n}</div>
+    <div class="round-card">
+      <div class="rc-top"><span class="rc-ttl">${ordinal}</span>
+        <span class="badge ${m.cls}"><span class="d"></span>${m.txt}</span>
+        <span class="rc-date">${r.data}</span></div>
+      ${termLine}${ncs}${signBlock}${action}
+    </div>
+  </div>`;
+}
+function openTermo(apt,n){ state.unit=UNITS.find(u=>u.apt===apt); state.termRoundN=(n!=null?n:null); state.step="termo"; render(); }
+
+/* ---------- T28 — Termo assinado (snapshot) de UMA rodada ---------- */
+function termoBody(u, round){
+  const v={ cliente:u.cliente, unidade:`Apto ${u.apt} - ${EMPR.torre}`, empr:EMPR.nome, data:round.sign?round.sign.data:round.data };
+  const ncTxt = round.ncs.length ? round.ncs.map((n,i)=>`${i+1}) ${n.q}`).join('; ') : '—';
+  const ord = `${round.n}ª vistoria`;
+  if(round.term==="T1") return { st:"ok", code:`Termo T1 · ${ord}`, body:`<h4>Termo de Entrega de Unidade — Conforme</h4>
+      Eu, <span class="var">${v.cliente}</span>, declaro ter vistoriado a unidade <span class="var">${v.unidade}</span>
+      do empreendimento <span class="var">${v.empr}</span> em <span class="var">${v.data}</span>
+      e <b>atesto que a entrega foi realizada em total conformidade</b>, sem ressalvas.<br><br>
+      Recebo as chaves e dou plena quitação da vistoria de entrega.` };
+  if(round.term==="T4") return { st:"ok", code:`Termo T4 · ${ord}`, body:`<h4>Termo de Entrega de Unidade — Aceita após correções</h4>
+      Eu, <span class="var">${v.cliente}</span>, retornei para nova vistoria da unidade <span class="var">${v.unidade}</span>
+      (<span class="var">${v.empr}</span>) em <span class="var">${v.data}</span> e <b>atesto que as não conformidades
+      anteriormente apontadas foram corrigidas</b>. Aceito a entrega da unidade e dou plena quitação.` };
+  if(round.term==="T3") return { st:"nc", code:`Termo T3 · ${ord}`, body:`<h4>Termo de Entrega de Unidade — Reincidência de ressalvas</h4>
+      Eu, <span class="var">${v.cliente}</span>, retornei para nova vistoria da unidade <span class="var">${v.unidade}</span>
+      em <span class="var">${v.data}</span> e constato que <b>permanecem não conformidades não resolvidas</b>:
+      <span class="var">${ncTxt}</span>. Registro a reincidência e a não aceitação definitiva até a correção.` };
+  if(round.term==="T5") return { st:"nc", code:`Termo T5 · concessão (${ord})`, body:`<h4>Termo de Entrega de Unidade — Com concessão</h4>
+      Eu, <span class="var">${v.cliente}</span>, declaro que, embora a unidade <span class="var">${v.unidade}</span>
+      apresente itens fora do padrão ideal, <b>aceito recebê-la sob concessão</b>, abrindo mão da exigência de correção:
+      <span class="var">${ncTxt}</span>. Dou por aceita a entrega em <span class="var">${v.data}</span>.` };
+  return { st:"nc", code:`Termo T2 · ${ord}`, body:`<h4>Termo de Entrega de Unidade — Com ressalvas</h4>
+    Eu, <span class="var">${v.cliente}</span>, vistoriei a unidade <span class="var">${v.unidade}</span>
+    (<span class="var">${v.empr}</span>) em <span class="var">${v.data}</span> e <b>registro as seguintes
+    não conformidades pendentes</b>: <span class="var">${ncTxt}</span>.<br><br>
+    Declaro ciência de que a construtora se compromete a corrigi-las e que <b>nova vistoria será agendada</b>.` };
+}
+function renderTermo(){
+  const u=state.unit;
+  const sr = u ? signedRounds(u) : [];
+  if(!u || sr.length===0){
+    $content.innerHTML = `<div class="phead"><h2 class="crumb"><span class="back" onclick="navTo(0)">${SVG.back} Mapa</span></h2></div>
+      <div class="empty"><div class="ei">${SVG.nodata}</div>Selecione um apartamento com vistoria assinada no mapa para ver o termo.</div>`;
+    return;
+  }
+  const round = sr.find(r=>r.n===state.termRoundN) || sr[sr.length-1];
+  const t=termoBody(u, round);
+  const selector = sr.length>1 ? `<div class="seg" style="margin-bottom:14px;">
+      ${sr.map(r=>`<div class="s ${r.n===round.n?'on':''}" onclick="openTermo('${u.apt}',${r.n})">${r.n}ª vistoria · ${r.term}</div>`).join('')}
+    </div>` : '';
+  const body = `${selector}
+    <div class="termo-meta ${t.st==='nc'?'nc':''}">
+      <div class="tm-status">${t.st==='ok'?'✓ Aceito · conforme':'✓ Aceito · com ressalvas'}</div>
+      <div class="tm-name">${TERM_TTL[round.term]}</div>
+      <div class="tm-code">${t.code} · snapshot congelado em ${round.sign.data}</div>
+    </div>
+    <div class="termo-scroll">${t.body}</div>
+    <div class="signed-block">
+      <div class="sb-canvas"><svg class="sig" viewBox="0 0 250 84" preserveAspectRatio="xMidYMid meet">
+        <path d="${SIG_PATH}" fill="none" stroke="#2E2A26" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="sb-meta"><b>${round.sign.por}</b> · ${round.sign.papel}<br>
+        Assinado em <b>${round.sign.data}</b> · unidade <b>Apto ${u.apt} - ${EMPR.torre}</b><br>
+        Termo <b>${round.term}</b> congelado no aceite (snapshot) — read-only.</div>
+    </div>
+    <div class="termo-foot-note">${SVG.lock} Visualização somente leitura. O mesmo snapshot assinado pelo cliente no app — edições futuras do template não alteram este documento.</div>`;
+  $content.innerHTML = `
+    <div class="phead">
+      <h2 class="crumb"><span class="back" onclick="navTo(0)">${SVG.back} Mapa</span><span class="sep">›</span>
+        <span class="back" onclick="openDossie('${u.apt}')">Apto ${u.apt}</span><span class="sep">›</span>Termo assinado</h2>
+    </div>
+    ${card("Termo de entrega assinado", `Apto ${u.apt} · ${EMPR.torre} · ${u.cliente}`, body)}`;
+}
+
+/* ---------- reset ---------- */
+function resetFlow(){ init(); render(); }
+
+/* boot */
+render();
+</script>
+</body>
+</html>
