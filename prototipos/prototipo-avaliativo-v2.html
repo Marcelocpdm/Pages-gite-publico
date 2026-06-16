@@ -1,0 +1,1931 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Protótipo — Documento Avaliativo v2 (QuizQuality)</title>
+<style>
+  :root {
+    --orange: #F26B22;
+    --orange-soft: #FFF1E8;
+    --orange-deep: #C9531A;
+    --green: #2BAE66;
+    --green-soft: #E5F5EC;
+    --red: #E04545;
+    --red-soft: #FCE9E9;
+    --yellow: #C99318;
+    --yellow-soft: #FDF1D8;
+    --blue: #1E62B8;
+    --blue-soft: #E0F0FF;
+    --gray-50: #F7F7F8;
+    --gray-100: #ECECEE;
+    --gray-200: #DCDCE0;
+    --gray-300: #C4C4C9;
+    --gray-500: #8A8A93;
+    --gray-700: #4A4A52;
+    --gray-900: #1F1F24;
+    --new: #6F2BD6;
+    --new-soft: #F1E9FB;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #F0F0F4;
+    color: var(--gray-900);
+  }
+  button { font-family: inherit; }
+
+  .app-shell {
+    display: grid;
+    grid-template-columns: 300px 1fr 340px;
+    gap: 20px;
+    padding: 20px;
+    min-height: 100vh;
+    max-width: 1640px;
+    margin: 0 auto;
+  }
+  .app-shell.web-mode {
+    grid-template-columns: 280px 1fr 320px;
+  }
+
+  /* ============ Sidebar ============ */
+  .sidebar h1 { font-size: 18px; margin: 0 0 4px; }
+  .sidebar .sub { font-size: 12px; color: var(--gray-500); margin-bottom: 16px; line-height: 1.5; }
+  .sidebar .sub strong { color: var(--gray-900); }
+
+  .origin-box {
+    background: white;
+    border-left: 3px solid var(--orange);
+    border-radius: 0 8px 8px 0;
+    padding: 10px 12px;
+    font-size: 11px;
+    color: var(--gray-700);
+    line-height: 1.45;
+    margin-bottom: 18px;
+  }
+  .origin-box strong { color: var(--orange); display: block; margin-bottom: 3px; font-size: 11px; }
+  .origin-box em { color: var(--gray-500); font-style: normal; font-size: 10px; }
+
+  .scenario {
+    background: white; border-radius: 12px; padding: 14px;
+    margin-bottom: 10px; cursor: pointer; border: 2px solid transparent;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: all .15s;
+  }
+  .scenario:hover { border-color: var(--gray-200); }
+  .scenario.active { border-color: var(--orange); background: var(--orange-soft); }
+  .scenario .tag {
+    display: inline-block; font-size: 10px; font-weight: 700;
+    padding: 2px 8px; border-radius: 10px; margin-bottom: 6px;
+    text-transform: uppercase; letter-spacing: .04em;
+  }
+  .tag.new { background: var(--new-soft); color: var(--new); }
+  .tag.web { background: var(--blue-soft); color: var(--blue); }
+  .tag.mobile { background: var(--orange-soft); color: var(--orange-deep); }
+  .scenario h3 { margin: 0 0 4px; font-size: 13px; font-weight: 600; }
+  .scenario p { margin: 0; font-size: 11px; color: var(--gray-500); line-height: 1.4; }
+
+  .legend {
+    margin-top: 18px; padding: 14px; background: white;
+    border-radius: 12px; font-size: 11px; color: var(--gray-700);
+  }
+  .legend h4 { margin: 0 0 8px; font-size: 12px; }
+  .legend .row { margin-top: 4px; display: flex; align-items: center; gap: 6px; }
+  .dot {
+    display: inline-block; width: 10px; height: 10px; border-radius: 50%;
+  }
+  .dot.new { background: var(--new); }
+  .dot.changed { background: var(--orange); }
+  .dot.preserved { background: var(--gray-300); }
+
+  .info-box {
+    margin-top: 14px; padding: 12px; background: var(--green-soft);
+    border-radius: 8px; font-size: 11px; color: var(--green); line-height: 1.5;
+  }
+  .info-box strong { display: block; margin-bottom: 4px; }
+
+  /* ============ Device wrap ============ */
+  .device-wrap {
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+    position: sticky; top: 20px; align-self: start;
+    width: 100%;
+  }
+  .device-wrap.web { align-items: stretch; }
+
+  .phone {
+    width: 380px; height: 760px;
+    background: black; border-radius: 36px;
+    padding: 12px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.18), 0 4px 12px rgba(0,0,0,0.08);
+  }
+  .phone-screen {
+    width: 100%; height: 100%; background: white;
+    border-radius: 26px; overflow: hidden;
+    display: flex; flex-direction: column;
+    position: relative;
+  }
+
+  /* Browser frame */
+  .browser {
+    width: 100%;
+    background: #2a2a2e; border-radius: 10px 10px 6px 6px;
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.18);
+  }
+  .browser-bar {
+    background: #2a2a2e; padding: 8px 12px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .browser-dots { display: flex; gap: 5px; }
+  .browser-dots span {
+    width: 11px; height: 11px; border-radius: 50%; background: #4a4a52;
+  }
+  .browser-url {
+    flex: 1; background: #1a1a1e; color: #aaa; font-size: 11px;
+    padding: 4px 10px; border-radius: 4px;
+  }
+  .browser-content {
+    background: #F5F6F8; min-height: 720px; font-size: 13px;
+    position: relative; overflow: hidden;
+  }
+
+  /* ============ Mobile chrome ============ */
+  .status-bar {
+    height: 28px; background: var(--orange);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 16px; color: white; font-size: 11px; font-weight: 600;
+  }
+  .top-bar {
+    background: var(--orange); color: white;
+    padding: 8px 14px 12px; display: flex; align-items: center; gap: 10px;
+  }
+  .top-bar .back { font-size: 18px; cursor: pointer; }
+  .top-bar .title { font-size: 12px; opacity: .92; }
+  .top-bar .icons { margin-left: auto; display: flex; gap: 12px; font-size: 14px; }
+  .screen-content { flex: 1; overflow-y: auto; background: white; }
+
+  .section-header {
+    padding: 14px 16px 8px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .section-header h2 { margin: 0; font-size: 15px; font-weight: 600; }
+  .section-header .sub { font-size: 11px; color: var(--gray-500); }
+  .pill {
+    background: var(--orange-soft); color: var(--orange);
+    border-radius: 16px; padding: 4px 12px; font-size: 11px; font-weight: 600;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+
+  /* ============ Web chrome ============ */
+  .qq-topbar {
+    background: var(--orange); color: white;
+    padding: 10px 18px; display: flex; align-items: center; gap: 14px;
+    font-size: 13px;
+  }
+  .qq-topbar .logo { font-weight: 700; font-size: 14px; }
+  .qq-topbar .breadcrumb { opacity: .9; font-size: 12px; }
+  .qq-topbar .right { margin-left: auto; display: flex; gap: 14px; align-items: center; font-size: 13px; }
+  .qq-topbar .avatar-tb {
+    width: 28px; height: 28px; border-radius: 50%; background: rgba(255,255,255,0.25);
+    display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700;
+  }
+  .qq-subheader {
+    background: white; padding: 12px 18px;
+    display: flex; align-items: center; gap: 10px;
+    border-bottom: 1px solid var(--gray-100);
+    font-size: 13px;
+  }
+  .qq-subheader .crumb { color: var(--orange-deep); font-weight: 500; }
+  .qq-subheader .crumb-sep { color: var(--gray-300); }
+
+  /* ============ Painel lateral (notes) ============ */
+  .notes {
+    background: white; border-radius: 12px; padding: 18px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    align-self: start;
+    position: sticky; top: 20px;
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+  }
+  .notes h2 { font-size: 16px; margin: 0 0 4px; }
+  .notes .step-num {
+    display: inline-block; font-size: 11px; color: var(--gray-500);
+    text-transform: uppercase; letter-spacing: .05em; margin-bottom: 10px;
+  }
+  .notes .subtitle { font-size: 12px; color: var(--gray-500); margin: 4px 0 14px; line-height: 1.4; }
+
+  .rule-card {
+    padding: 12px; border-radius: 8px; margin-bottom: 10px;
+    background: var(--gray-50); border-left: 3px solid var(--gray-300);
+  }
+  .rule-card.new { background: var(--new-soft); border-color: var(--new); }
+  .rule-card.changed { background: var(--orange-soft); border-color: var(--orange); }
+  .rule-card.preserved { background: var(--gray-50); border-color: var(--gray-300); }
+  .rule-card .rn { font-size: 10px; font-weight: 700; letter-spacing: .04em; }
+  .rule-card.new .rn { color: var(--new); }
+  .rule-card.changed .rn { color: var(--orange); }
+  .rule-card.preserved .rn { color: var(--gray-500); }
+  .rule-card h4 { margin: 4px 0 6px; font-size: 13px; }
+  .rule-card p { margin: 0; font-size: 12px; color: var(--gray-700); line-height: 1.45; }
+
+  .changes-block {
+    margin-top: 14px; padding: 12px;
+    background: var(--blue-soft); border-radius: 8px;
+    border-left: 3px solid var(--blue);
+  }
+  .changes-block h5 {
+    margin: 0 0 6px; font-size: 11px; font-weight: 700;
+    color: var(--blue); text-transform: uppercase; letter-spacing: .04em;
+  }
+  .changes-block ul {
+    margin: 0; padding-left: 18px; font-size: 12px; color: var(--gray-700);
+    line-height: 1.5;
+  }
+  .changes-block li { margin-bottom: 4px; }
+
+  .nav-step {
+    display: flex; gap: 8px; margin-top: 14px; align-items: center;
+    padding-top: 12px; border-top: 1px solid var(--gray-100);
+  }
+  .nav-step button {
+    padding: 8px 14px; border-radius: 6px; font-size: 12px; font-weight: 600;
+    border: 0; cursor: pointer; background: var(--gray-100); color: var(--gray-700);
+  }
+  .nav-step button:hover:not(:disabled) { background: var(--gray-200); }
+  .nav-step button:disabled { opacity: .4; cursor: not-allowed; }
+  .nav-step .pos { margin-left: auto; font-size: 11px; color: var(--gray-500); }
+
+  .footer-mini {
+    text-align: center; font-size: 11px; color: var(--gray-500);
+    margin-top: 8px; max-width: 400px;
+  }
+
+  /* ============ Admin · Modal Novo tipo (C1) ============ */
+  .web-page {
+    padding: 20px 24px;
+  }
+  .web-page .toolbar {
+    display: flex; gap: 10px; margin-bottom: 14px;
+  }
+  .btn-primary {
+    background: var(--orange); color: white;
+    padding: 8px 14px; border-radius: 4px; font-size: 13px; font-weight: 600;
+    border: 0; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn-primary:hover { background: var(--orange-deep); }
+  .btn-secondary {
+    background: white; color: var(--gray-700); border: 1px solid var(--gray-200);
+    padding: 7px 13px; border-radius: 4px; font-size: 13px; font-weight: 500;
+    cursor: pointer;
+  }
+
+  .modal-overlay {
+    position: absolute; inset: 0; background: rgba(20,20,30,0.45);
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px; z-index: 10;
+  }
+  .modal {
+    background: white; border-radius: 8px; width: 100%; max-width: 480px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.25);
+    overflow: hidden;
+  }
+  .modal-head {
+    padding: 14px 18px; border-bottom: 1px solid var(--gray-100);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .modal-head h3 { margin: 0; font-size: 14px; font-weight: 600; }
+  .modal-head .close { color: var(--gray-500); cursor: pointer; font-size: 18px; }
+  .modal-body { padding: 18px; }
+  .modal-foot {
+    padding: 12px 18px; border-top: 1px solid var(--gray-100);
+    display: flex; justify-content: flex-end; gap: 8px;
+    background: var(--gray-50);
+  }
+  .form-group { margin-bottom: 14px; }
+  .form-group label { display: block; font-size: 12px; font-weight: 600; color: var(--gray-700); margin-bottom: 5px; }
+  .form-group .hint { font-size: 11px; color: var(--gray-500); margin-top: 4px; line-height: 1.4; }
+  .form-input {
+    width: 100%; padding: 8px 10px; border: 1px solid var(--gray-200);
+    border-radius: 4px; font-size: 13px; font-family: inherit;
+  }
+  .form-input:focus { outline: 0; border-color: var(--orange); }
+  .finalidade-grid {
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;
+  }
+  .finalidade-card {
+    padding: 10px; border: 2px solid var(--gray-200); border-radius: 6px;
+    cursor: pointer; text-align: center; font-size: 11px; font-weight: 600;
+    color: var(--gray-700); position: relative; transition: all .15s;
+  }
+  .finalidade-card.active {
+    border-color: var(--orange); background: var(--orange-soft); color: var(--orange-deep);
+  }
+  .finalidade-card.new-badge::after {
+    content: 'NOVO'; position: absolute; top: -7px; right: -4px;
+    background: var(--new); color: white; font-size: 8px;
+    padding: 2px 5px; border-radius: 3px; font-weight: 700; letter-spacing: .04em;
+  }
+  .finalidade-card .icon { display: block; font-size: 18px; margin-bottom: 4px; }
+
+  .conditional-block {
+    background: var(--new-soft); border: 1px solid var(--new);
+    border-radius: 6px; padding: 12px; margin-top: 10px;
+  }
+  .conditional-block .head {
+    font-size: 11px; font-weight: 700; color: var(--new);
+    text-transform: uppercase; letter-spacing: .04em; margin-bottom: 8px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .conditional-block .head::before {
+    content: 'NOVO'; background: var(--new); color: white;
+    padding: 1px 5px; border-radius: 3px; font-size: 8px;
+  }
+
+  .number-input-with-suffix {
+    display: flex; align-items: stretch;
+    border: 1px solid var(--gray-200); border-radius: 4px;
+    overflow: hidden; max-width: 140px;
+  }
+  .number-input-with-suffix input {
+    border: 0; padding: 8px 10px; font-size: 13px;
+    width: 70px; text-align: right; font-family: inherit;
+  }
+  .number-input-with-suffix input:focus { outline: 0; }
+  .number-input-with-suffix .suffix {
+    background: var(--gray-50); padding: 8px 12px; font-size: 13px;
+    color: var(--gray-700); border-left: 1px solid var(--gray-200);
+    display: flex; align-items: center;
+  }
+
+  /* ============ Admin · Editor de itens (C2) ============ */
+  .editor-header {
+    background: white; padding: 16px 20px; border-bottom: 1px solid var(--gray-200);
+  }
+  .editor-header h2 { margin: 0 0 6px; font-size: 16px; }
+  .editor-header .meta { font-size: 12px; color: var(--gray-500); display: flex; gap: 16px; }
+  .editor-header .meta span strong { color: var(--gray-700); }
+
+  .weight-bar {
+    background: var(--gray-50); padding: 12px 20px;
+    border-bottom: 1px solid var(--gray-100);
+    display: flex; align-items: center; gap: 14px;
+    font-size: 12px;
+  }
+  .weight-bar .label { color: var(--gray-500); }
+  .weight-bar .progress {
+    flex: 1; height: 8px; background: var(--gray-200); border-radius: 4px;
+    overflow: hidden; position: relative;
+  }
+  .weight-bar .progress .fill {
+    height: 100%; transition: width .25s, background .15s;
+  }
+  .weight-bar .progress .fill.ok { background: var(--green); }
+  .weight-bar .progress .fill.warn { background: var(--yellow); }
+  .weight-bar .progress .fill.over { background: var(--red); }
+  .weight-bar .stat { font-weight: 700; font-size: 13px; }
+  .weight-bar .stat.ok { color: var(--green); }
+  .weight-bar .stat.warn { color: var(--yellow); }
+  .weight-bar .stat.over { color: var(--red); }
+
+  .editor-section { background: white; padding: 12px 20px; }
+  .editor-section h4 {
+    margin: 4px 0 10px; font-size: 12px; color: var(--gray-500);
+    text-transform: uppercase; letter-spacing: .04em; font-weight: 700;
+  }
+
+  .item-edit {
+    border: 1px solid var(--gray-200); border-radius: 6px;
+    margin-bottom: 8px; padding: 12px 14px;
+    display: grid; grid-template-columns: 28px 1fr 90px 30px; gap: 10px;
+    align-items: center;
+  }
+  .item-edit .num { color: var(--gray-500); font-size: 12px; }
+  .item-edit .text {
+    border: 0; font-size: 13px; padding: 4px; font-family: inherit;
+    background: transparent;
+  }
+  .item-edit .text:focus { outline: 0; background: var(--gray-50); border-radius: 4px; }
+  .item-edit .weight-input {
+    display: flex; align-items: center; gap: 4px;
+    border: 1px solid var(--gray-200); border-radius: 4px;
+    padding: 2px 4px 2px 8px;
+  }
+  .item-edit .weight-input span { font-size: 11px; color: var(--gray-500); }
+  .item-edit .weight-input input {
+    border: 0; width: 40px; text-align: right; font-size: 12px;
+    font-family: inherit; padding: 4px;
+  }
+  .item-edit .weight-input input:focus { outline: 0; }
+  .item-edit .more { color: var(--gray-500); cursor: pointer; }
+
+  .item-edit-expand {
+    grid-column: 1 / -1; margin-top: 10px; padding-top: 10px;
+    border-top: 1px dashed var(--gray-100);
+    display: none;
+  }
+  .item-edit-expand.show { display: block; }
+  .resp-type-row {
+    display: flex; gap: 8px; margin-bottom: 8px;
+  }
+  .resp-chip {
+    padding: 5px 10px; border-radius: 4px; font-size: 11px; font-weight: 600;
+    border: 1px solid;
+  }
+  .resp-chip.conforme { color: var(--green); border-color: var(--green); background: var(--green-soft); }
+  .resp-chip.nc { color: var(--red); border-color: var(--red); background: var(--red-soft); }
+  .resp-chip.obs { color: var(--new); border-color: var(--new); background: var(--new-soft); position: relative; }
+  .resp-chip.na { color: var(--gray-700); border-color: var(--gray-200); background: var(--gray-50); }
+  .resp-chip.obs::after {
+    content: 'NOVO'; position: absolute; top: -8px; right: -8px;
+    background: var(--new); color: white; font-size: 8px;
+    padding: 1px 4px; border-radius: 3px; font-weight: 700; letter-spacing: .04em;
+  }
+
+  .override-row {
+    display: flex; align-items: center; gap: 10px; padding: 8px 0;
+    font-size: 12px; color: var(--gray-700);
+  }
+  .override-row .toggle-mini {
+    width: 28px; height: 16px; background: var(--gray-300); border-radius: 8px;
+    position: relative; cursor: pointer; transition: background .2s;
+  }
+  .override-row .toggle-mini::after {
+    content: ''; position: absolute; top: 2px; left: 2px;
+    width: 12px; height: 12px; background: white; border-radius: 50%;
+    transition: transform .2s;
+  }
+  .override-row .toggle-mini.on { background: var(--new); }
+  .override-row .toggle-mini.on::after { transform: translateX(12px); }
+
+  /* ============ App · Mobile resposta (C3) ============ */
+  .insp-header {
+    padding: 12px 16px; border-bottom: 1px solid var(--gray-100);
+  }
+  .insp-header .crumb { font-size: 11px; color: var(--gray-500); margin-bottom: 4px; }
+  .insp-header h2 { margin: 0; font-size: 15px; font-weight: 600; }
+  .insp-header .meta { font-size: 11px; color: var(--gray-500); margin-top: 4px; }
+
+  /* ---- Navegação de seções (C3 mobile) — espelha o app ---- */
+  .sec-nav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 16px 4px; position: relative;
+  }
+  .sec-nav .sec-title {
+    font-size: 15px; font-weight: 700; color: var(--gray-900);
+    display: flex; flex-direction: column; gap: 1px;
+  }
+  .sec-nav .sec-title .sec-idx {
+    font-size: 10px; color: var(--gray-500); font-weight: 600;
+    text-transform: uppercase; letter-spacing: .04em;
+  }
+  .sec-pill {
+    background: var(--orange-soft); color: var(--orange-deep);
+    border: 0; border-radius: 16px; padding: 7px 14px;
+    font-size: 12px; font-weight: 600; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .sec-pill:hover { background: #ffe5d3; }
+  .sec-dropdown {
+    position: absolute; top: 46px; right: 16px; z-index: 30;
+    background: white; border: 1px solid var(--gray-200); border-radius: 12px;
+    box-shadow: 0 14px 34px rgba(0,0,0,0.18); width: 252px; overflow: hidden;
+  }
+  .sec-dropdown .sd-head {
+    font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em;
+    color: var(--gray-500); padding: 11px 14px 7px;
+  }
+  .sec-dropdown .sd-item {
+    padding: 11px 14px; display: flex; align-items: center; gap: 10px;
+    cursor: pointer; border-top: 1px solid var(--gray-100);
+  }
+  .sec-dropdown .sd-item:hover { background: var(--gray-50); }
+  .sec-dropdown .sd-item.active { background: var(--orange-soft); }
+  .sec-dropdown .sd-item .sd-name { font-size: 13px; font-weight: 600; color: var(--gray-900); flex: 1; }
+  .sec-dropdown .sd-item .sd-prog { font-size: 11px; color: var(--gray-500); font-weight: 600; }
+  .sec-dropdown .sd-item .sd-check {
+    width: 20px; height: 20px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; flex: 0 0 auto;
+  }
+  .sec-dropdown .sd-item .sd-check.done { background: var(--green); color: white; }
+  .sec-dropdown .sd-item .sd-check.partial { background: var(--yellow-soft); color: var(--yellow); border: 1px solid var(--yellow); }
+  .sec-dropdown .sd-item .sd-check.empty { background: var(--gray-100); color: var(--gray-300); border: 1px solid var(--gray-200); }
+
+  /* ---- Ações rápidas / responder em massa (C3 mobile) ---- */
+  .quick-actions {
+    margin: 6px 16px 10px; padding: 11px 12px;
+    background: var(--new-soft); border: 1px solid var(--new);
+    border-radius: 10px;
+  }
+  .quick-actions .qa-title {
+    font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+    color: var(--new); margin-bottom: 8px; display: flex; align-items: center; gap: 6px;
+  }
+  .quick-actions .qa-title .qa-badge {
+    background: var(--new); color: white; font-size: 8px;
+    padding: 1px 5px; border-radius: 3px; letter-spacing: .04em;
+  }
+  .quick-actions .qa-btns { display: flex; gap: 6px; }
+  .qa-btn {
+    flex: 1; min-width: 0; padding: 9px 6px; border-radius: 6px;
+    font-size: 11px; font-weight: 600; border: 1px solid; cursor: pointer;
+    background: white; white-space: nowrap; transition: all .12s;
+  }
+  .qa-btn.conforme { color: var(--green); border-color: var(--green); }
+  .qa-btn.conforme:hover { background: var(--green); color: white; }
+  .qa-btn.na { color: var(--gray-700); border-color: var(--gray-300); }
+  .qa-btn.na:hover { background: var(--gray-700); color: white; }
+  .qa-btn.clear { color: var(--red); border-color: var(--red); flex: 0 0 auto; }
+  .qa-btn.clear:hover { background: var(--red); color: white; }
+  .quick-actions .qa-scope {
+    font-size: 10px; color: var(--gray-700); margin-top: 8px; line-height: 1.45;
+  }
+  .quick-actions .qa-scope strong { color: var(--new); }
+
+  .nota-card {
+    margin: 14px 16px; padding: 14px;
+    background: linear-gradient(135deg, var(--orange), var(--orange-deep));
+    color: white; border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(242,107,34,0.25);
+  }
+  .nota-card .label {
+    font-size: 10px; font-weight: 700; letter-spacing: .06em;
+    text-transform: uppercase; opacity: .9; margin-bottom: 6px;
+    display: flex; justify-content: space-between;
+  }
+  .nota-card .value {
+    display: flex; align-items: baseline; gap: 4px;
+  }
+  .nota-card .value .big {
+    font-size: 34px; font-weight: 700; line-height: 1;
+  }
+  .nota-card .value .small { font-size: 14px; opacity: .85; }
+  .nota-card .bar {
+    margin-top: 10px; height: 5px; background: rgba(255,255,255,0.25);
+    border-radius: 3px; overflow: hidden;
+  }
+  .nota-card .bar .fill {
+    height: 100%; background: white; transition: width .35s ease-out;
+  }
+  .nota-card .breakdown {
+    margin-top: 8px; font-size: 10px; opacity: .85;
+    display: flex; justify-content: space-between;
+  }
+
+  .item-card {
+    margin: 10px 16px; border: 1px solid var(--gray-200);
+    border-radius: 10px; padding: 12px; background: white;
+  }
+  .item-card.responded { background: var(--gray-50); }
+  .item-card .head-line {
+    display: flex; align-items: center; gap: 6px; margin-bottom: 8px;
+    font-size: 11px;
+  }
+  .item-card .head-line .peso {
+    background: var(--gray-100); color: var(--gray-700);
+    padding: 2px 8px; border-radius: 10px; font-weight: 600;
+  }
+  .item-card .head-line .contrib {
+    margin-left: auto; font-weight: 700;
+  }
+  .item-card .head-line .contrib.pos { color: var(--green); }
+  .item-card .head-line .contrib.neg { color: var(--red); }
+  .item-card .head-line .contrib.obs { color: var(--new); }
+  .item-card .head-line .contrib.na { color: var(--gray-500); }
+  .item-card .question {
+    font-size: 13px; font-weight: 500; line-height: 1.35;
+    margin-bottom: 10px; color: var(--gray-900);
+  }
+  .resp-buttons {
+    display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 5px;
+  }
+  .resp-btn {
+    padding: 8px 4px; border-radius: 6px; font-size: 10px; font-weight: 600;
+    border: 1px solid var(--gray-200); background: white; cursor: pointer;
+    color: var(--gray-700); transition: all .12s;
+    position: relative;
+  }
+  .resp-btn:hover { border-color: var(--gray-300); }
+  .resp-btn.active.conforme { background: var(--green); border-color: var(--green); color: white; }
+  .resp-btn.active.nc { background: var(--red); border-color: var(--red); color: white; }
+  .resp-btn.active.obs { background: var(--new); border-color: var(--new); color: white; }
+  .resp-btn.active.na { background: var(--gray-700); border-color: var(--gray-700); color: white; }
+  .resp-btn.obs-tag::after {
+    content: 'NOVO'; position: absolute; top: -7px; right: -2px;
+    background: var(--new); color: white; font-size: 7px;
+    padding: 1px 4px; border-radius: 3px; font-weight: 700; letter-spacing: .04em;
+  }
+
+  .obs-block {
+    margin-top: 10px; padding: 10px;
+    background: var(--new-soft); border: 1px solid var(--new);
+    border-radius: 6px;
+  }
+  .obs-block .obs-label {
+    font-size: 10px; font-weight: 700; color: var(--new);
+    text-transform: uppercase; letter-spacing: .04em; margin-bottom: 8px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .obs-block .obs-label .item-pct {
+    font-size: 10px; color: var(--new); font-weight: 600;
+    background: white; padding: 2px 6px; border-radius: 10px;
+    border: 1px solid var(--new);
+  }
+  .obs-controls {
+    display: flex; align-items: center; gap: 8px;
+  }
+  .obs-controls input[type=range] {
+    flex: 1; accent-color: var(--new);
+  }
+  .obs-controls .num-wrap {
+    display: flex; align-items: center; gap: 2px;
+    background: white; border: 1px solid var(--new);
+    border-radius: 4px; padding: 0 6px;
+  }
+  .obs-controls .num-wrap input {
+    border: 0; width: 36px; padding: 4px 0; text-align: right;
+    font-size: 12px; font-weight: 700; color: var(--new);
+    font-family: inherit;
+  }
+  .obs-controls .num-wrap input:focus { outline: 0; }
+  .obs-controls .num-wrap span { font-size: 11px; color: var(--new); font-weight: 600; }
+  .obs-explain {
+    font-size: 10px; color: var(--gray-700); margin-top: 6px; line-height: 1.4;
+  }
+  .obs-explain code {
+    background: white; padding: 1px 4px; border-radius: 3px;
+    color: var(--new); font-weight: 600;
+  }
+
+  .na-info {
+    margin-top: 8px; padding: 6px 8px;
+    background: var(--yellow-soft); border-radius: 4px;
+    font-size: 10px; color: var(--yellow); line-height: 1.4;
+  }
+
+  .sync-bar {
+    border-top: 1px solid var(--gray-100); padding: 10px 16px;
+    background: white;
+  }
+  .sync-bar .row1 {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 11px; color: var(--gray-500); margin-bottom: 8px;
+  }
+  .sync-bar .row1 .online { color: var(--green); font-weight: 600; }
+  .sync-bar .btn-sync {
+    width: 100%; padding: 11px; background: var(--orange); color: white;
+    border: 0; border-radius: 8px; font-size: 13px; font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* ============ Portal · Visualização (C4) ============ */
+  .portal-page {
+    padding: 18px 24px;
+  }
+  .portal-page .crumbs {
+    font-size: 13px; margin-bottom: 14px; color: var(--orange-deep);
+  }
+  .portal-page .crumbs .sep { color: var(--gray-300); margin: 0 6px; }
+  .portal-grid {
+    display: grid; grid-template-columns: 320px 1fr; gap: 16px;
+  }
+  .portal-summary {
+    background: white; border: 1px solid var(--gray-200); border-radius: 8px;
+    padding: 18px; height: fit-content;
+  }
+  .portal-summary .insp-id {
+    font-size: 11px; color: var(--gray-500); margin-bottom: 4px;
+  }
+  .portal-summary h3 { margin: 0 0 4px; font-size: 16px; }
+  .portal-summary .loc { font-size: 12px; color: var(--gray-500); margin-bottom: 14px; }
+  .portal-summary .big-score {
+    text-align: center; padding: 16px; background: var(--orange-soft);
+    border-radius: 8px; margin-bottom: 14px;
+  }
+  .portal-summary .big-score .num {
+    font-size: 38px; font-weight: 700; color: var(--orange-deep);
+    line-height: 1;
+  }
+  .portal-summary .big-score .out { font-size: 14px; color: var(--orange-deep); opacity: .8; }
+  .portal-summary .big-score .lbl {
+    font-size: 10px; text-transform: uppercase; letter-spacing: .06em;
+    color: var(--orange-deep); font-weight: 700; margin-top: 4px;
+  }
+  .portal-summary .kv-row {
+    display: flex; justify-content: space-between; padding: 6px 0;
+    font-size: 12px; border-bottom: 1px solid var(--gray-100);
+  }
+  .portal-summary .kv-row:last-child { border-bottom: 0; }
+  .portal-summary .kv-row .k { color: var(--gray-500); }
+  .portal-summary .kv-row .v { color: var(--gray-900); font-weight: 500; }
+
+  .portal-table {
+    background: white; border: 1px solid var(--gray-200); border-radius: 8px;
+    overflow: hidden;
+  }
+  .portal-table .thead {
+    background: var(--gray-50); padding: 10px 14px;
+    border-bottom: 1px solid var(--gray-200);
+    display: grid; grid-template-columns: 1fr 80px 100px 100px 90px; gap: 10px;
+    font-size: 11px; font-weight: 700; color: var(--gray-500);
+    text-transform: uppercase; letter-spacing: .04em;
+  }
+  .portal-table .trow {
+    padding: 12px 14px; border-bottom: 1px solid var(--gray-100);
+    display: grid; grid-template-columns: 1fr 80px 100px 100px 90px; gap: 10px;
+    font-size: 13px; align-items: center;
+  }
+  .portal-table .trow:last-child { border-bottom: 0; }
+  .portal-table .trow.section-row {
+    background: var(--gray-50); font-size: 11px; font-weight: 700; color: var(--gray-700);
+    text-transform: uppercase; letter-spacing: .04em;
+    display: block; padding: 8px 14px;
+  }
+  .portal-table .resp-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 8px; border-radius: 10px; font-size: 11px; font-weight: 600;
+  }
+  .portal-table .resp-pill.conforme { background: var(--green-soft); color: var(--green); }
+  .portal-table .resp-pill.nc { background: var(--red-soft); color: var(--red); }
+  .portal-table .resp-pill.obs { background: var(--new-soft); color: var(--new); }
+  .portal-table .resp-pill.na { background: var(--gray-100); color: var(--gray-700); }
+  .portal-table .contrib { font-weight: 700; }
+  .portal-table .contrib.pos { color: var(--green); }
+  .portal-table .contrib.neg { color: var(--red); }
+  .portal-table .contrib.obs { color: var(--new); }
+  .portal-table .contrib.na { color: var(--gray-500); font-style: italic; }
+  .portal-table .desconto { font-size: 11px; color: var(--gray-500); }
+  .portal-table .desconto strong { color: var(--new); }
+
+  /* ============ Dashboard (C5) ============ */
+  .dash-page { padding: 18px 24px; }
+  .dash-filters {
+    display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap;
+  }
+  .dash-filter {
+    background: white; border: 1px solid var(--gray-200); border-radius: 4px;
+    padding: 7px 12px; font-size: 12px; color: var(--gray-700);
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .dash-filter .arrow { color: var(--gray-300); }
+
+  .kpi-row {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+    margin-bottom: 16px;
+  }
+  .kpi {
+    background: white; border: 1px solid var(--gray-200); border-radius: 8px;
+    padding: 14px;
+  }
+  .kpi .lbl {
+    font-size: 10px; color: var(--gray-500); font-weight: 700;
+    text-transform: uppercase; letter-spacing: .04em; margin-bottom: 6px;
+  }
+  .kpi .val {
+    font-size: 26px; font-weight: 700; line-height: 1;
+  }
+  .kpi .val.orange { color: var(--orange-deep); }
+  .kpi .val.green { color: var(--green); }
+  .kpi .val.red { color: var(--red); }
+  .kpi .val.purple { color: var(--new); }
+  .kpi .sub { font-size: 11px; color: var(--gray-500); margin-top: 4px; }
+
+  .dash-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;
+  }
+  .chart-card {
+    background: white; border: 1px solid var(--gray-200); border-radius: 8px;
+    padding: 14px;
+  }
+  .chart-card h4 {
+    margin: 0 0 12px; font-size: 13px; font-weight: 600;
+    color: var(--gray-900);
+  }
+  .chart-card .chart-sub {
+    font-size: 11px; color: var(--gray-500); margin: -8px 0 12px;
+  }
+
+  .bar-chart-h {
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .bar-row { display: flex; align-items: center; gap: 8px; font-size: 11px; }
+  .bar-row .lbl { width: 110px; color: var(--gray-700); text-align: right; }
+  .bar-row .bar-track { flex: 1; height: 14px; background: var(--gray-100); border-radius: 3px; overflow: hidden; position: relative; }
+  .bar-row .bar-fill { height: 100%; border-radius: 3px; }
+  .bar-row .bar-fill.orange { background: var(--orange); }
+  .bar-row .bar-fill.purple { background: var(--new); }
+  .bar-row .bar-fill.red { background: var(--red); }
+  .bar-row .val { width: 30px; font-weight: 700; color: var(--gray-900); }
+
+  .timeline-chart {
+    display: flex; align-items: flex-end; gap: 4px; height: 110px;
+    padding: 0 4px;
+  }
+  .tl-col {
+    flex: 1; display: flex; flex-direction: column-reverse;
+    align-items: center; gap: 2px; min-width: 0;
+  }
+  .tl-col .stack {
+    width: 100%; max-width: 18px;
+    display: flex; flex-direction: column-reverse;
+  }
+  .tl-col .stack span { display: block; }
+  .tl-col .conf { background: var(--green); }
+  .tl-col .obs { background: var(--new); }
+  .tl-col .ncf { background: var(--red); }
+  .tl-col .lbl { font-size: 9px; color: var(--gray-500); margin-top: 4px; }
+
+  .chart-legend {
+    display: flex; gap: 12px; font-size: 10px; color: var(--gray-700);
+    margin-top: 8px; justify-content: center; flex-wrap: wrap;
+  }
+  .chart-legend span { display: inline-flex; align-items: center; gap: 4px; }
+  .chart-legend .swatch {
+    width: 10px; height: 10px; border-radius: 2px;
+  }
+
+  .next-iter {
+    background: var(--blue-soft); border: 1px dashed var(--blue);
+    border-radius: 8px; padding: 14px; margin-top: 16px;
+  }
+  .next-iter h5 {
+    margin: 0 0 6px; font-size: 11px; color: var(--blue);
+    font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .next-iter h5::before {
+    content: 'PRÓXIMA ITERAÇÃO'; background: var(--blue); color: white;
+    font-size: 9px; padding: 2px 6px; border-radius: 3px; letter-spacing: .04em;
+  }
+  .next-iter h5 strong { font-weight: 700; }
+  .next-iter p { margin: 0; font-size: 12px; color: var(--gray-700); line-height: 1.5; }
+  .next-iter p + p { margin-top: 8px; }
+
+  /* ============ AG-Grid style data grid (Dashboard) ============ */
+  .grid-card {
+    background: white; border: 1px solid var(--gray-200); border-radius: 8px;
+    margin-bottom: 16px; overflow: hidden;
+  }
+  .grid-card .grid-head {
+    padding: 12px 14px; display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--gray-100);
+  }
+  .grid-card .grid-head h4 { margin: 0; font-size: 13px; font-weight: 600; color: var(--gray-900); }
+  .grid-card .grid-head .grid-sub { font-size: 11px; color: var(--gray-500); }
+
+  .aggrid {
+    font-size: 13px; color: var(--gray-900);
+    --grid-cols: 1.5fr 1fr 1fr 1fr 96px 78px 118px;
+  }
+  .aggrid .ag-header {
+    display: grid; grid-template-columns: var(--grid-cols);
+    background: var(--gray-50); border-bottom: 1px solid var(--gray-200);
+  }
+  .aggrid .ag-th {
+    padding: 9px 14px; font-size: 11px; font-weight: 700; color: var(--gray-500);
+    text-transform: uppercase; letter-spacing: .04em;
+    display: flex; align-items: center; gap: 5px; cursor: pointer;
+    border-right: 1px solid var(--gray-100); user-select: none;
+  }
+  .aggrid .ag-th:last-child { border-right: 0; }
+  .aggrid .ag-th:hover { color: var(--gray-700); }
+  .aggrid .ag-th.num { justify-content: flex-end; }
+  .aggrid .ag-th .sort { font-size: 9px; color: var(--orange); }
+  .aggrid .ag-th .sort.idle { color: var(--gray-300); }
+
+  .aggrid .ag-row {
+    display: grid; grid-template-columns: var(--grid-cols);
+    border-bottom: 1px solid var(--gray-100); transition: background .1s;
+  }
+  .aggrid .ag-row:last-child { border-bottom: 0; }
+  .aggrid .ag-row:hover { background: var(--orange-soft); }
+  .aggrid .ag-cell {
+    padding: 10px 14px; display: flex; align-items: center;
+    border-right: 1px solid var(--gray-100); min-width: 0;
+  }
+  .aggrid .ag-cell:last-child { border-right: 0; }
+  .aggrid .ag-cell.num { justify-content: flex-end; font-variant-numeric: tabular-nums; }
+  .aggrid .ag-cell .truncate {
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .aggrid .ag-cell .insp-main { font-weight: 500; }
+  .aggrid .ag-cell .insp-id { font-size: 11px; color: var(--gray-500); }
+  .aggrid .ag-cell .muted { color: var(--gray-500); }
+
+  .aggrid .nota-cell {
+    padding: 3px 9px; border-radius: 10px; font-size: 12px; font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .aggrid .nota-cell.high { background: var(--green-soft); color: var(--green); }
+  .aggrid .nota-cell.mid { background: var(--yellow-soft); color: var(--yellow); }
+  .aggrid .nota-cell.low { background: var(--red-soft); color: var(--red); }
+
+  .aggrid .status-cell {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 9px; border-radius: 10px; font-size: 11px; font-weight: 600;
+  }
+  .aggrid .status-cell::before {
+    content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor;
+  }
+  .aggrid .status-cell.finalizada { background: var(--green-soft); color: var(--green); }
+  .aggrid .status-cell.andamento { background: var(--blue-soft); color: var(--blue); }
+  .aggrid .status-cell.pendente { background: var(--yellow-soft); color: var(--yellow); }
+
+  .aggrid .ag-footer {
+    padding: 9px 14px; background: var(--gray-50); border-top: 1px solid var(--gray-200);
+    font-size: 11px; color: var(--gray-500); display: flex; justify-content: space-between;
+  }
+
+  /* spinner / animations */
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(111,43,214,0.5); }
+    50% { box-shadow: 0 0 0 8px rgba(111,43,214,0); }
+  }
+  .pulse { animation: pulse 1.6s infinite; }
+
+  /* Pill nota mini */
+  .nota-mini {
+    background: var(--orange-soft); color: var(--orange-deep);
+    padding: 3px 8px; border-radius: 10px;
+    font-size: 11px; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+
+</style>
+</head>
+<body>
+
+<div class="app-shell" id="appShell">
+
+  <!-- ============== SIDEBAR ============== -->
+  <aside class="sidebar">
+    <h1>QuizQuality — Avaliativo v2</h1>
+    <div class="sub"><strong>Documento Avaliativo</strong> — terceira finalidade do QQ. Pesos por item, nota 0–10, com tipo de resposta <strong>Observação</strong> (conforme parcial).</div>
+
+    <div class="origin-box">
+      <strong>Origem do feedback</strong>
+      Reunião com <strong>Thaiane (Dimas)</strong> e Isabela em 15/05/2026 (47 min).<br>
+      <em>3 ajustes pedidos: 1) tipo Observação com % de desconto · 2) entrada da nota dupla (barra + digitação) · 3) dashboard espelhando o Excel dela.</em>
+    </div>
+
+    <div class="scenario active" data-step="0" onclick="setStep(0)">
+      <span class="tag web">Web · C1</span>
+      <h3>Admin · Criar tipo "Avaliativo"</h3>
+      <p>Modal "Novo tipo de documento" — finalidade Avaliativo aparece como nova opção; % desconto da Observação configurável no documento.</p>
+    </div>
+    <div class="scenario" data-step="1" onclick="setStep(1)">
+      <span class="tag web">Web · C2</span>
+      <h3>Admin · Editor de itens</h3>
+      <p>Pesos por item, validação soma 10. Tipo Observação aparece como 3ª opção; item pode sobrescrever % do documento.</p>
+    </div>
+    <div class="scenario" data-step="2" onclick="setStep(2)">
+      <span class="tag mobile">Mobile · C3</span>
+      <h3>App · Resposta com Observação</h3>
+      <p>Inspeção com 3 seções (navegação igual ao app). Ações rápidas respondem todos os itens de uma vez. Tocar em "Observação" abre barrinha + digitação; nota parcial ao vivo.</p>
+    </div>
+    <div class="scenario" data-step="3" onclick="setStep(3)">
+      <span class="tag web">Web · C4</span>
+      <h3>Portal · Visualização da inspeção</h3>
+      <p>Detalhe da inspeção avaliativa. Tabela por item: peso, resposta, contribuição, desconto da Observação quando aplicável.</p>
+    </div>
+    <div class="scenario" data-step="4" onclick="setStep(4)">
+      <span class="tag web">Web · C5</span>
+      <h3>Dashboard avaliativo</h3>
+      <p>Médias, ranking, evolução temporal de Observações vs NCs. Hierarquia "estilo Excel da Dimas" como próxima iteração.</p>
+    </div>
+
+    <div class="legend">
+      <h4>Legenda do painel direito</h4>
+      <div class="row"><span class="dot new"></span> Regra <strong>nova</strong></div>
+      <div class="row"><span class="dot changed"></span> Comportamento <strong>muda</strong></div>
+      <div class="row"><span class="dot preserved"></span> Comportamento <strong>preservado</strong></div>
+    </div>
+
+    <div class="info-box">
+      <strong>Como ler este protótipo</strong>
+      Clique em cada cenário para alternar entre as 5 telas. Os controles dentro das telas são interativos — mexa neles para ver as regras em ação.
+    </div>
+  </aside>
+
+  <!-- ============== DEVICE ============== -->
+  <div class="device-wrap" id="device"><!-- injetado por JS --></div>
+
+  <!-- ============== NOTES PANEL ============== -->
+  <section class="notes" id="notes"><!-- injetado por JS --></section>
+
+</div>
+
+<script>
+// ============================================
+// STATE
+// ============================================
+const state = {
+  step: 0,
+
+  // C1 - Admin Criar Tipo
+  c1_finalidade: 'avaliativo',   // inspecao | vistoria | avaliativo
+  c1_desconto: 10,               // % default da Observação no documento
+
+  // C2 - Editor itens (peso, com tipos disponíveis)
+  c2_items: [
+    { id: 1, text: 'Pintura interna executada conforme padrão', peso: 4, expanded: false, overrideDesc: false, descItem: 10 },
+    { id: 2, text: 'Rejunte das paredes uniforme e sem falhas', peso: 4, expanded: false, overrideDesc: false, descItem: 10 },
+    { id: 3, text: 'Pontos de hidráulica testados sem vazamento', peso: 2, expanded: true, overrideDesc: true, descItem: 20 },
+  ],
+  c2_docDesconto: 10,
+
+  // C3 - Mobile resposta (3 seções; pesos somam 10 na inspeção toda)
+  c3_sections: [
+    { id: 1, name: 'Acabamento', items: [
+      { id: 1, text: 'Pintura interna executada conforme padrão', peso: 2, descItem: 10, response: 'conforme', obsValue: null },
+      { id: 2, text: 'Rejunte das paredes uniforme e sem falhas', peso: 1.5, descItem: 10, response: 'obs', obsValue: 10 },
+      { id: 3, text: 'Piso assentado sem desnível ou peças soltas', peso: 1.5, descItem: 10, response: null, obsValue: null },
+    ]},
+    { id: 2, name: 'Hidráulica', items: [
+      { id: 4, text: 'Pontos de hidráulica testados sem vazamento', peso: 1.5, descItem: 20, response: null, obsValue: null },
+      { id: 5, text: 'Louças e metais instalados e bem fixados', peso: 1, descItem: 10, response: null, obsValue: null },
+    ]},
+    { id: 3, name: 'Elétrica', items: [
+      { id: 6, text: 'Tomadas e interruptores funcionando', peso: 1.5, descItem: 10, response: null, obsValue: null },
+      { id: 7, text: 'Quadro de distribuição identificado e aterrado', peso: 1, descItem: 10, response: null, obsValue: null },
+    ]},
+  ],
+  c3_currentSection: 0,
+  c3_sectionMenuOpen: false,
+
+  // C5
+  c5_period: 'mes-atual',
+};
+
+// ============================================
+// SCENARIO DEFINITIONS
+// ============================================
+const steps = [
+  {
+    title: 'Admin · Criar tipo "Avaliativo"',
+    subtitle: 'Web · modal "Novo tipo de documento" — terceira finalidade aparece ao lado de Inspeção e Vistoria.',
+    rules: [
+      { type: 'new', rn: 'RN-01', title: 'Nova finalidade "Avaliativo"',
+        body: 'Tipo de documento ganha uma 3ª opção de finalidade (ao lado de Inspeção e Vistoria). Documentos criados com essa finalidade habilitam pesos por item, nota 0–10 agregada e tipo de resposta Observação.' },
+      { type: 'new', rn: 'RN-02', title: '% de desconto da Observação no documento',
+        body: 'Cada documento avaliativo tem um campo "% de desconto da Observação" (default 10%). É a regra-mãe: aplica-se a todos os itens — vinda direta da fala da Thaiane: "hoje nossa regra é menos 10%, mas pode ser 20% um dia".' },
+      { type: 'preserved', rn: 'RN-PR-01', title: 'Fluxo de criação de tipo não muda',
+        body: 'Botão "Novo tipo de documento", campos Nome/Abreviação/Padrão e validações existentes permanecem — só uma nova finalidade entra no rol.' },
+    ],
+    changes: [
+      'Adiciona a opção <strong>Avaliativo</strong> ao radio de finalidade no modal de criação',
+      'Quando Avaliativo é selecionado, revela bloco "% de desconto da Observação" (default 10%)',
+      'Persistir esse campo no tipo de documento (impacto no schema)',
+    ],
+  },
+  {
+    title: 'Admin · Editor de itens com pesos',
+    subtitle: 'Web · editor de documento — soma de pesos = 10 trava o Salvar. Tipo Observação aparece como 3ª opção de resposta.',
+    rules: [
+      { type: 'new', rn: 'RN-03', title: 'Pesos somam exatamente 10',
+        body: 'Coluna "Peso" em cada item. Barra de validação no topo: verde quando soma = 10, vermelho quando estoura, amarelo quando falta. Salvar só habilita quando soma bate exatamente em 10.' },
+      { type: 'new', rn: 'RN-04', title: 'Tipo de resposta "Observação" (3º estado)',
+        body: 'Em itens com tipo de resposta de conformidade, além de Conforme / Não Conforme / Não se Aplica, surge Observação — um conforme parcial que aplica desconto sobre o peso do item.' },
+      { type: 'new', rn: 'RN-02b', title: 'Item pode sobrescrever a % do documento',
+        body: 'Toggle "Definir % específica para este item": quando ligado, item usa sua própria %. Quando desligado, herda a % do documento. Aderente a casos em que um item específico tem regra diferente.' },
+      { type: 'preserved', rn: 'RN-PR-02', title: 'Outros tipos de item (Data, Texto, Monetário…) preservados',
+        body: 'A nova mecânica só afeta itens de conformidade. Os demais tipos do QQ continuam idênticos — não entram na régua de pesos e seguem o gate de "campo preenchido" atual.' },
+    ],
+    changes: [
+      'Nova coluna "<strong>Peso</strong>" na linha de cada item (input numérico 0,1–10,0)',
+      'Barra horizontal no topo mostrando <strong>soma dos pesos / 10</strong> em tempo real',
+      'Salvar desabilitado enquanto soma ≠ 10 (microcopy explica o motivo)',
+      'Expand do item mostra preview dos 4 chips de resposta (incluindo Observação <span style="color:var(--new);font-weight:700">NOVO</span>) + toggle de % específica',
+    ],
+  },
+  {
+    title: 'App · Resposta com Observação',
+    subtitle: 'Mobile · inspeção em 3 seções, navegáveis pela pílula "Seções ▾". Ações rápidas respondem tudo de uma vez. Cada item tem 4 botões (Conforme / NC / Observação / NA).',
+    rules: [
+      { type: 'new', rn: 'RN-12', title: 'Navegação por seções igual ao app',
+        body: 'A inspeção é dividida em seções (Acabamento · Hidráulica · Elétrica). Título da seção atual no topo + pílula <strong>"Seções ▾"</strong> abre a lista com progresso por seção (✓ completa · ◐ parcial · vazia) — mesmo padrão do app de inspeção atual.' },
+      { type: 'new', rn: 'RN-13', title: 'Ações rápidas: responder a inspeção de uma vez',
+        body: 'Barra de ação em massa aplica uma resposta a <strong>todos os itens das 3 seções</strong> simultaneamente: "Tudo Conforme" (caminho feliz → nota 10), "Tudo NA" ou "Limpar". O inspetor parte do bloco respondido e só mexe nas exceções — reduz toques numa inspeção longa.' },
+      { type: 'changed', rn: 'RN-07b', title: 'Nota parcial agrega a inspeção inteira',
+        body: 'O card laranja sticky soma as contribuições de todas as seções (não só da seção aberta). A soma de pesos = 10 é distribuída entre as 3 seções, mantendo a regra do documento.' },
+      { type: 'new', rn: 'RN-05', title: 'Controle dual: barra + digitação',
+        body: 'Ao escolher Observação, abre painel com barra deslizante (0–100%) e campo numérico ao lado. Os dois são sincronizados — Thaiane pediu poder digitar valores precisos como 1,44%, mas mantendo barra para casos mais rápidos.' },
+      { type: 'new', rn: 'RN-06', title: 'Cálculo da contribuição transparente',
+        body: 'Logo abaixo dos controles, microcopy mostra a fórmula aplicada: <code>contribuição = peso × (1 − desconto%)</code>. Resultado visível em cima do item ("+3,6 pts" / "+3,2 pts"), e nota parcial atualiza ao vivo no card laranja.' },
+      { type: 'new', rn: 'RN-07', title: 'Cálculo da nota parcial em tempo real',
+        body: '<code>nota_parcial = (Σ contribuições / Σ pesos respondidos não-NA) × 10</code>. Card laranja sticky no topo. NA redistribui peso (mantém regra herdada da Vistoria).' },
+      { type: 'changed', rn: 'RN-PR-03', title: 'Sync mobile preservado',
+        body: 'Respostas avaliativas entram na mesma fila de sync das outras inspeções (botão laranja "Sincronizar"). Sem mecânica nova para enviar — só payload novo.' },
+    ],
+    changes: [
+      'Inspeção dividida em <strong>3 seções</strong> com navegação pela pílula <strong>"Seções ▾"</strong> (progresso por seção), espelhando o app atual',
+      'Barra de <strong>ações rápidas</strong> (Tudo Conforme · Tudo NA · Limpar) responde <strong>todos os itens da inspeção de uma vez</strong>',
+      'Cada item de conformidade ganha <strong>4 botões</strong> (antes eram 3): Conforme · Não Conforme · <strong style="color:var(--new)">Observação NOVO</strong> · NA',
+      'Tocar em Observação expande painel com barra + input numérico (<strong>"quanto tirar da nota?"</strong>)',
+      'Card laranja sticky no topo mostra <strong>nota parcial 0–10</strong> da inspeção inteira, sempre atualizada',
+    ],
+  },
+  {
+    title: 'Portal · Visualização da inspeção',
+    subtitle: 'Web · página de detalhe da inspeção avaliativa. Nota final destacada + tabela por item.',
+    rules: [
+      { type: 'new', rn: 'RN-08', title: 'Card de nota final no resumo',
+        body: 'Coluna lateral mostra nota final destacada (0–10) em card laranja. Sob ela, KVs: data, inspetor, terceirizado, local, soma dos pesos, redistribuição NA aplicada.' },
+      { type: 'new', rn: 'RN-09', title: 'Tabela por item com cálculo explícito',
+        body: 'Item · Peso · Resposta (chip colorido) · Contribuição · Desconto (quando Observação). Auditor consegue reconstruir a nota sem precisar refazer conta de cabeça.' },
+      { type: 'preserved', rn: 'RN-PR-04', title: 'Layout do portal preservado',
+        body: 'Mantém a estética QuizQuality web — top bar laranja, breadcrumb, painel branco. A novidade é só o conteúdo do drawer/página de detalhe.' },
+    ],
+    changes: [
+      'Página de inspeção ganha duas regiões: <strong>resumo (esquerda)</strong> com nota grande, e <strong>tabela detalhada (direita)</strong>',
+      'Cada linha mostra <strong>desconto aplicado</strong> quando a resposta foi Observação (vai pra auditoria)',
+      'Linhas de seção e cabeçalho preservados — bate com como o QQ já organiza inspeções hoje',
+    ],
+  },
+  {
+    title: 'Dashboard avaliativo',
+    subtitle: 'Web · KPIs do tipo de documento avaliativo + gráficos. Hierarquia "estilo Excel da Dimas" marcada como próxima iteração.',
+    rules: [
+      { type: 'new', rn: 'RN-10', title: 'KPIs específicos do avaliativo',
+        body: 'Média geral 0–10 do período · % de Observações sobre total · % de NCs · número de inspeções avaliativas finalizadas. Métricas que não existem nos dashboards atuais (Conforme/NC/Pendente).' },
+      { type: 'new', rn: 'RN-11', title: 'Evolução temporal por tipo de resposta',
+        body: 'Stacked bar mensal: Conforme · Observação · NC. Permite enxergar tendência — exatamente o que Thaiane mostrou no Excel ("quanto tive de Observação no mês").' },
+      { type: 'preserved', rn: 'RN-PR-05', title: 'Filtros e estrutura do dashboard atual preservados',
+        body: 'Mesmos filtros de empresa, projeto, período. Quando o documento for do tipo Avaliativo, o dashboard troca para esta visão; nos demais tipos, segue a visão atual.' },
+    ],
+    changes: [
+      '<strong>4 KPIs no topo</strong> específicos do avaliativo (Média 0–10, %Obs, %NC, Total inspeções)',
+      'Gráfico "<strong>Itens mais reprovados</strong>" com barras horizontais',
+      'Gráfico "<strong>Evolução por tipo de resposta</strong>" (stacked bar mensal)',
+      'Callout <strong>"Próxima iteração: hierarquia Sessões → Blocos → Itens"</strong> espelhando o Excel mostrado pela Dimas',
+    ],
+  },
+];
+
+// ============================================
+// RENDER ROOT
+// ============================================
+function setStep(i) {
+  state.step = i;
+  document.querySelectorAll('.scenario').forEach((el, idx) => {
+    el.classList.toggle('active', idx === i);
+  });
+  render();
+}
+
+function render() {
+  const device = document.getElementById('device');
+  const shell = document.getElementById('appShell');
+  const isMobile = state.step === 2;
+  shell.classList.toggle('web-mode', !isMobile);
+  device.classList.toggle('web', !isMobile);
+
+  if (isMobile) {
+    device.innerHTML = `
+      <div class="phone">
+        <div class="phone-screen">${renderMobile()}</div>
+      </div>
+      <div class="footer-mini">Toque em <strong>"Tudo Conforme"</strong> para responder as 3 seções de uma vez · troque de seção pela pílula <strong>"Seções ▾"</strong> · toque em <strong>Observação</strong> e ajuste a % para ver a nota parcial mudar.</div>
+    `;
+  } else {
+    let content = '';
+    if (state.step === 0) content = renderC1();
+    if (state.step === 1) content = renderC2();
+    if (state.step === 3) content = renderC4();
+    if (state.step === 4) content = renderC5();
+
+    device.innerHTML = `
+      <div class="browser">
+        <div class="browser-bar">
+          <div class="browser-dots"><span></span><span></span><span></span></div>
+          <div class="browser-url">${browserUrl()}</div>
+        </div>
+        <div class="browser-content">${content}</div>
+      </div>
+      <div class="footer-mini">${footerText()}</div>
+    `;
+  }
+  renderNotes();
+}
+
+function browserUrl() {
+  if (state.step === 0) return 'app.quizquality.com/admin/tipos-documento';
+  if (state.step === 1) return 'app.quizquality.com/admin/documentos/treinamento-aval/editar';
+  if (state.step === 3) return 'app.quizquality.com/inspecoes/4827';
+  if (state.step === 4) return 'app.quizquality.com/dashboard?tipo=avaliativo';
+  return 'app.quizquality.com';
+}
+
+function footerText() {
+  if (state.step === 0) return 'Selecione a finalidade <strong>Avaliativo</strong> para ver o campo de % de desconto aparecer.';
+  if (state.step === 1) return 'Ajuste os pesos — a barra muda de cor quando a soma diverge de 10. Clique em "⋯" de um item para ver o expand.';
+  if (state.step === 3) return 'Observe a coluna "Desconto" — só aparece nos itens respondidos como Observação.';
+  if (state.step === 4) return 'Dashboard com KPIs específicos do avaliativo. Próxima iteração: hierarquia Sessões → Blocos espelhando o Excel da Dimas.';
+  return '';
+}
+
+// ============================================
+// C1 — Admin · Criar tipo Avaliativo
+// ============================================
+function renderC1() {
+  return `
+    <div class="qq-topbar">
+      <span class="logo">QuizQuality</span>
+      <span class="breadcrumb">Construtora JVFM / Zazá</span>
+      <div class="right">
+        <span>👥</span><span>🔔</span><span>?</span>
+        <div class="avatar-tb">MM</div>
+      </div>
+    </div>
+    <div class="qq-subheader">
+      <span class="crumb">Documentação</span>
+      <span class="crumb-sep">›</span>
+      <span class="crumb">Tipos de Documento</span>
+      <span class="crumb-sep">›</span>
+      <span style="color: var(--gray-900); font-weight: 500">Novo tipo</span>
+    </div>
+    <div class="web-page">
+      <div class="modal-overlay" style="position: relative; padding: 8px; background: transparent;">
+        <div class="modal">
+          <div class="modal-head">
+            <h3>Novo tipo de documento</h3>
+            <span class="close">✕</span>
+          </div>
+          <div class="modal-body">
+            <div class="form-group">
+              <label>Finalidade do documento</label>
+              <div class="finalidade-grid">
+                <div class="finalidade-card ${state.c1_finalidade === 'inspecao' ? 'active' : ''}" onclick="state.c1_finalidade='inspecao'; render()">
+                  <span class="icon">📋</span>
+                  Inspeção
+                </div>
+                <div class="finalidade-card ${state.c1_finalidade === 'vistoria' ? 'active' : ''}" onclick="state.c1_finalidade='vistoria'; render()">
+                  <span class="icon">✍️</span>
+                  Vistoria
+                </div>
+                <div class="finalidade-card new-badge ${state.c1_finalidade === 'avaliativo' ? 'active' : ''}" onclick="state.c1_finalidade='avaliativo'; render()">
+                  <span class="icon">📊</span>
+                  Avaliativo
+                </div>
+              </div>
+              <p class="hint">${
+                state.c1_finalidade === 'inspecao' ? 'Padrão atual do QQ: Conforme / Não Conforme / NA por item. Status agregado por status de pergunta.' :
+                state.c1_finalidade === 'vistoria' ? 'Documento com termo de aceite e assinatura obrigatória. Usado em entrega de unidade.' :
+                'Itens com peso individual, somando 10. Nota final 0–10 agregada. Inclui tipo de resposta <strong>Observação</strong> (conforme parcial).'
+              }</p>
+            </div>
+
+            <div class="form-group">
+              <label>Nome do tipo</label>
+              <input class="form-input" value="${state.c1_finalidade === 'avaliativo' ? 'Avaliação de Acabamento' : (state.c1_finalidade === 'vistoria' ? 'Vistoria de Entrega' : 'Inspeção de Estrutura')}" />
+            </div>
+
+            <div class="form-group" style="display: flex; gap: 14px;">
+              <div style="flex: 1;">
+                <label>Abreviação</label>
+                <input class="form-input" value="${state.c1_finalidade === 'avaliativo' ? 'AV' : (state.c1_finalidade === 'vistoria' ? 'VS' : 'IN')}" />
+              </div>
+              <div style="display: flex; align-items: end; padding-bottom: 9px;">
+                <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; margin: 0; cursor: pointer;">
+                  <input type="checkbox" />
+                  Definir como padrão
+                </label>
+              </div>
+            </div>
+
+            ${state.c1_finalidade === 'avaliativo' ? `
+              <div class="conditional-block pulse">
+                <div class="head">Configuração específica do Avaliativo</div>
+                <label style="font-size: 12px; font-weight: 600; color: var(--gray-700); display: block; margin-bottom: 6px;">% de desconto da Observação</label>
+                <div class="number-input-with-suffix">
+                  <input type="number" min="0" max="100" step="1" value="${state.c1_desconto}" oninput="state.c1_desconto = Math.max(0, Math.min(100, parseInt(this.value)||0)); render()" />
+                  <span class="suffix">%</span>
+                </div>
+                <p class="hint" style="margin-top: 8px;">Quando o inspetor responder um item como <strong>Observação</strong>, o item contribui com <strong>${(100 - state.c1_desconto)}%</strong> do seu peso (em vez de 100% como em Conforme). <em>Cada item poderá sobrescrever este valor, se necessário.</em></p>
+              </div>
+            ` : ''}
+          </div>
+          <div class="modal-foot">
+            <button class="btn-secondary">Cancelar</button>
+            <button class="btn-primary">Salvar e criar documento</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ============================================
+// C2 — Admin · Editor de itens
+// ============================================
+function renderC2() {
+  const somaPesos = state.c2_items.reduce((s, i) => s + (parseFloat(i.peso) || 0), 0);
+  const somaStr = somaPesos.toFixed(1).replace('.', ',');
+  let statusClass = 'warn'; let statusText = `Falta ${(10 - somaPesos).toFixed(1).replace('.', ',')}`;
+  if (Math.abs(somaPesos - 10) < 0.01) { statusClass = 'ok'; statusText = 'OK · Pode salvar'; }
+  else if (somaPesos > 10) { statusClass = 'over'; statusText = `Excede ${(somaPesos - 10).toFixed(1).replace('.', ',')}`; }
+  const pct = Math.min(100, (somaPesos / 10) * 100);
+  const canSave = Math.abs(somaPesos - 10) < 0.01;
+
+  return `
+    <div class="qq-topbar">
+      <span class="logo">QuizQuality</span>
+      <span class="breadcrumb">Construtora JVFM / Zazá</span>
+      <div class="right">
+        <span>👥</span><span>🔔</span><span>?</span>
+        <div class="avatar-tb">MM</div>
+      </div>
+    </div>
+    <div class="qq-subheader">
+      <span class="crumb">Documentação</span>
+      <span class="crumb-sep">›</span>
+      <span class="crumb">Documentos</span>
+      <span class="crumb-sep">›</span>
+      <span style="color: var(--gray-900); font-weight: 500">Avaliação de Acabamento</span>
+      <span class="crumb-sep">›</span>
+      <span class="crumb">Editar</span>
+    </div>
+
+    <div class="editor-header">
+      <h2>Avaliação de Acabamento <span class="nota-mini" style="margin-left: 8px; vertical-align: middle;">Avaliativo</span></h2>
+      <div class="meta">
+        <span>Versão: <strong>0</strong></span>
+        <span>Última revisão: <strong>15/05/2026</strong></span>
+        <span>% Observação (documento): <strong>${state.c2_docDesconto}%</strong></span>
+      </div>
+    </div>
+
+    <div class="weight-bar">
+      <span class="label">Soma dos pesos</span>
+      <div class="progress">
+        <div class="fill ${statusClass}" style="width: ${pct}%"></div>
+      </div>
+      <span class="stat ${statusClass}">${somaStr} / 10,0</span>
+      <span style="font-size: 11px; color: var(--gray-500); padding-left: 6px; border-left: 1px solid var(--gray-200);">${statusText}</span>
+    </div>
+
+    <div class="editor-section">
+      <h4>Seção 1 · Acabamento (${state.c2_items.length} itens)</h4>
+
+      ${state.c2_items.map((it, idx) => `
+        <div class="item-edit">
+          <div class="num">${idx + 1}.</div>
+          <input class="text" value="${it.text}" oninput="state.c2_items[${idx}].text = this.value" />
+          <div class="weight-input">
+            <span>Peso</span>
+            <input type="number" min="0" max="10" step="0.5" value="${it.peso}" oninput="state.c2_items[${idx}].peso = parseFloat(this.value) || 0; render()" />
+          </div>
+          <span class="more" onclick="state.c2_items[${idx}].expanded = !state.c2_items[${idx}].expanded; render()">${it.expanded ? '▾' : '⋯'}</span>
+
+          <div class="item-edit-expand ${it.expanded ? 'show' : ''}">
+            <div style="font-size: 11px; color: var(--gray-500); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .04em; font-weight: 700;">Tipos de resposta disponíveis no app</div>
+            <div class="resp-type-row">
+              <span class="resp-chip conforme">✓ Conforme · ${it.peso} pts</span>
+              <span class="resp-chip nc">✗ N/C · 0 pts</span>
+              <span class="resp-chip obs">◐ Observação</span>
+              <span class="resp-chip na">⊘ NA</span>
+            </div>
+
+            <div class="override-row">
+              <span class="toggle-mini ${it.overrideDesc ? 'on' : ''}" onclick="state.c2_items[${idx}].overrideDesc = !state.c2_items[${idx}].overrideDesc; render()"></span>
+              <span><strong>Definir % de desconto específica</strong> para este item ${it.overrideDesc ? '' : `<span style="color: var(--gray-500)">(herda ${state.c2_docDesconto}% do documento)</span>`}</span>
+            </div>
+
+            ${it.overrideDesc ? `
+              <div style="display: flex; align-items: center; gap: 10px; padding-left: 38px; padding-bottom: 6px;">
+                <span style="font-size: 12px; color: var(--gray-700);">% específica:</span>
+                <div class="number-input-with-suffix" style="max-width: 110px;">
+                  <input type="number" min="0" max="100" step="1" value="${it.descItem}" oninput="state.c2_items[${idx}].descItem = parseInt(this.value)||0; render()" />
+                  <span class="suffix">%</span>
+                </div>
+                <span style="font-size: 11px; color: var(--new); font-weight: 600;">Observação contribui ${(100 - it.descItem)}% do peso</span>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `).join('')}
+
+      <button class="btn-secondary" style="margin-top: 6px;">+ Adicionar item</button>
+    </div>
+
+    <div style="padding: 16px 20px; border-top: 1px solid var(--gray-200); background: white; display: flex; justify-content: flex-end; gap: 8px;">
+      <button class="btn-secondary">Cancelar</button>
+      <button class="btn-primary" ${canSave ? '' : 'disabled style="opacity:.45; cursor:not-allowed;"'}>
+        ${canSave ? 'Salvar documento' : `Salvar bloqueado · soma ≠ 10`}
+      </button>
+    </div>
+  `;
+}
+
+// ============================================
+// C3 — Mobile · Resposta
+// ============================================
+function c3AllItems() {
+  return state.c3_sections.flatMap(s => s.items);
+}
+
+function renderMobile() {
+  // calcula nota parcial considerando a inspeção inteira (todas as seções)
+  const allItems = c3AllItems();
+  let totalContrib = 0;
+  let totalPesoRespondidos = 0;
+  allItems.forEach(it => {
+    if (!it.response || it.response === 'na') return;
+    totalPesoRespondidos += parseFloat(it.peso) || 0;
+    if (it.response === 'conforme') totalContrib += parseFloat(it.peso) || 0;
+    else if (it.response === 'nc') totalContrib += 0;
+    else if (it.response === 'obs') {
+      const pct = it.obsValue == null ? it.descItem : it.obsValue;
+      totalContrib += (parseFloat(it.peso) || 0) * (1 - pct / 100);
+    }
+  });
+  const total = allItems.length;
+  const respondidos = allItems.filter(i => i.response !== null).length;
+  const nota = totalPesoRespondidos === 0 ? 0 : (totalContrib / totalPesoRespondidos) * 10;
+  const notaStr = nota.toFixed(1).replace('.', ',');
+
+  const secIdx = state.c3_currentSection;
+  const sec = state.c3_sections[secIdx];
+
+  // dropdown de seções (igual ao app: pílula "Seções ▾" no topo)
+  const sectionMenu = state.c3_sectionMenuOpen ? `
+    <div class="sec-dropdown">
+      <div class="sd-head">Seções da inspeção</div>
+      ${state.c3_sections.map((s, i) => {
+        const ans = s.items.filter(it => it.response !== null).length;
+        const cls = ans === 0 ? 'empty' : (ans === s.items.length ? 'done' : 'partial');
+        const mark = cls === 'done' ? '✓' : (cls === 'partial' ? '◐' : '');
+        return `
+          <div class="sd-item ${i === secIdx ? 'active' : ''}" onclick="setC3Section(${i})">
+            <span class="sd-check ${cls}">${mark}</span>
+            <span class="sd-name">${s.name}</span>
+            <span class="sd-prog">${ans}/${s.items.length}</span>
+          </div>`;
+      }).join('')}
+    </div>
+  ` : '';
+
+  return `
+    <div class="status-bar"><span>2:22</span><span>● ●● 🔋</span></div>
+    <div class="top-bar">
+      <span class="back">←</span>
+      <div style="flex:1">
+        <div style="font-size: 13px; font-weight: 600;">Avaliação de Acabamento</div>
+        <div class="title">Insp #4827 · Vista Home · Bloco A · Apt 304</div>
+      </div>
+      <div class="icons"><span>💡</span><span>☁️</span><span>≡</span></div>
+    </div>
+
+    <div class="screen-content">
+      <div class="nota-card">
+        <div class="label">
+          <span>Nota parcial · inspeção</span>
+          <span style="font-weight: 500; opacity: .85;">${respondidos} de ${total} respondidos</span>
+        </div>
+        <div class="value">
+          <span class="big">${notaStr}</span>
+          <span class="small">/ 10,0</span>
+        </div>
+        <div class="bar"><div class="fill" style="width: ${(nota / 10) * 100}%"></div></div>
+        <div class="breakdown">
+          <span>Σ contribuições: <strong>${totalContrib.toFixed(2).replace('.', ',')}</strong></span>
+          <span>Σ pesos respondidos: <strong>${totalPesoRespondidos.toFixed(1).replace('.', ',')}</strong></span>
+        </div>
+      </div>
+
+      <!-- navegação entre seções — espelha o app (título + pílula "Seções ▾") -->
+      <div class="sec-nav">
+        <div class="sec-title">
+          ${sec.name}
+          <span class="sec-idx">Seção ${secIdx + 1} de ${state.c3_sections.length} · ${sec.items.length} itens</span>
+        </div>
+        <button class="sec-pill" onclick="toggleC3SectionMenu()">Seções ${state.c3_sectionMenuOpen ? '▴' : '▾'}</button>
+        ${sectionMenu}
+      </div>
+
+      <!-- ações rápidas: responder todos os itens da inspeção de uma vez -->
+      <div class="quick-actions">
+        <div class="qa-title"><span class="qa-badge">NOVO</span> Ações rápidas · responder em massa</div>
+        <div class="qa-btns">
+          <button class="qa-btn conforme" onclick="bulkC3('conforme')">✓ Tudo Conforme</button>
+          <button class="qa-btn na" onclick="bulkC3('na')">⊘ Tudo NA</button>
+          <button class="qa-btn clear" onclick="bulkC3('clear')">↺ Limpar</button>
+        </div>
+        <div class="qa-scope">Aplica a resposta a <strong>todos os ${total} itens da inspeção</strong> (as ${state.c3_sections.length} seções de uma vez). Depois é só ajustar as exceções item a item.</div>
+      </div>
+
+      ${sec.items.map((it, idx) => renderC3Item(it, secIdx, idx)).join('')}
+
+      <div style="height: 12px;"></div>
+    </div>
+
+    <div class="sync-bar">
+      <div class="row1">
+        <span>${respondidos} de ${total} itens respondidos</span>
+        <span class="online">● Online</span>
+      </div>
+      <button class="btn-sync">Sincronizar inspeção</button>
+    </div>
+  `;
+}
+
+function renderC3Item(it, secIdx, idx) {
+  const path = `state.c3_sections[${secIdx}].items[${idx}]`;
+  const pesoStr = parseFloat(it.peso).toFixed(1).replace('.', ',');
+
+  // contribuição preview
+  let contrib = null; let contribClass = '';
+  if (it.response === 'conforme') { contrib = `+${pesoStr} pts`; contribClass = 'pos'; }
+  else if (it.response === 'nc') { contrib = `0 pts`; contribClass = 'neg'; }
+  else if (it.response === 'na') { contrib = `redistribuído`; contribClass = 'na'; }
+  else if (it.response === 'obs') {
+    const pct = it.obsValue == null ? it.descItem : it.obsValue;
+    const c = it.peso * (1 - pct / 100);
+    contrib = `+${c.toFixed(2).replace('.', ',')} pts`;
+    contribClass = 'obs';
+  }
+
+  const showObsPanel = it.response === 'obs';
+  const obsValue = it.obsValue == null ? it.descItem : it.obsValue;
+
+  return `
+    <div class="item-card ${it.response ? 'responded' : ''}">
+      <div class="head-line">
+        <span class="peso">Peso ${pesoStr}</span>
+        ${it.response === 'obs' ? `<span style="font-size: 10px; color: var(--new); font-weight: 700; background: var(--new-soft); padding: 2px 6px; border-radius: 10px;">Observação</span>` : ''}
+        <span class="contrib ${contribClass}">${contrib || ''}</span>
+      </div>
+      <div class="question">${it.text}</div>
+      <div class="resp-buttons">
+        <button class="resp-btn ${it.response === 'conforme' ? 'active conforme' : ''}" onclick="setC3Resp(${secIdx}, ${idx}, 'conforme')">✓ Conforme</button>
+        <button class="resp-btn ${it.response === 'nc' ? 'active nc' : ''}" onclick="setC3Resp(${secIdx}, ${idx}, 'nc')">✗ N/C</button>
+        <button class="resp-btn obs-tag ${it.response === 'obs' ? 'active obs' : ''}" onclick="setC3Resp(${secIdx}, ${idx}, 'obs')">◐ Observação</button>
+        <button class="resp-btn ${it.response === 'na' ? 'active na' : ''}" onclick="setC3Resp(${secIdx}, ${idx}, 'na')">⊘ NA</button>
+      </div>
+
+      ${showObsPanel ? `
+        <div class="obs-block">
+          <div class="obs-label">
+            <span>Quanto tirar da nota?</span>
+            <span class="item-pct" title="Padrão do item">item: ${it.descItem}%</span>
+          </div>
+          <div class="obs-controls">
+            <input type="range" min="0" max="100" step="1" value="${obsValue}" oninput="${path}.obsValue = parseInt(this.value); render()" />
+            <div class="num-wrap">
+              <input type="number" min="0" max="100" step="1" value="${obsValue}" oninput="${path}.obsValue = Math.max(0, Math.min(100, parseInt(this.value)||0)); render()" />
+              <span>%</span>
+            </div>
+          </div>
+          <div class="obs-explain">
+            <code>contribuição = peso (${pesoStr}) × (1 − ${obsValue}%) = ${(it.peso * (1 - obsValue/100)).toFixed(2).replace('.', ',')} pts</code>
+          </div>
+        </div>
+      ` : ''}
+
+      ${it.response === 'na' ? `<div class="na-info">O peso ${pesoStr} foi redistribuído entre os demais itens pontuáveis.</div>` : ''}
+    </div>
+  `;
+}
+
+function setC3Resp(secIdx, idx, resp) {
+  const it = state.c3_sections[secIdx].items[idx];
+  it.response = resp;
+  if (resp !== 'obs') it.obsValue = null;
+  render();
+}
+
+function setC3Section(i) {
+  state.c3_currentSection = i;
+  state.c3_sectionMenuOpen = false;
+  render();
+}
+
+function toggleC3SectionMenu() {
+  state.c3_sectionMenuOpen = !state.c3_sectionMenuOpen;
+  render();
+}
+
+// Ações rápidas: aplica a resposta a TODOS os itens da inspeção (todas as seções)
+function bulkC3(resp) {
+  state.c3_sections.forEach(s => s.items.forEach(it => {
+    if (resp === 'clear') { it.response = null; it.obsValue = null; }
+    else { it.response = resp; it.obsValue = null; }
+  }));
+  render();
+}
+
+// ============================================
+// C4 — Portal · Visualização
+// ============================================
+function renderC4() {
+  // mesma lógica de cálculo da C3, mas mostrando "Vista Home Club, Apt 304"
+  const items = c3AllItems();
+  let totalContrib = 0;
+  let totalPesoRespondidos = 0;
+  items.forEach(it => {
+    if (!it.response || it.response === 'na') return;
+    totalPesoRespondidos += parseFloat(it.peso) || 0;
+    if (it.response === 'conforme') totalContrib += parseFloat(it.peso) || 0;
+    else if (it.response === 'obs') {
+      const pct = it.obsValue == null ? it.descItem : it.obsValue;
+      totalContrib += (parseFloat(it.peso) || 0) * (1 - pct / 100);
+    }
+  });
+  const nota = totalPesoRespondidos === 0 ? 0 : (totalContrib / totalPesoRespondidos) * 10;
+  const notaStr = nota.toFixed(1).replace('.', ',');
+
+  return `
+    <div class="qq-topbar">
+      <span class="logo">QuizQuality</span>
+      <span class="breadcrumb">Dimas Construções / Vista Home Club</span>
+      <div class="right">
+        <span>👥</span><span>🔔</span><span>?</span>
+        <div class="avatar-tb">TS</div>
+      </div>
+    </div>
+
+    <div class="portal-page">
+      <div class="crumbs">
+        <span>Inspeções</span><span class="sep">›</span><span style="color: var(--gray-900); font-weight: 500">#4827 · Avaliação de Acabamento · Apt 304</span>
+      </div>
+
+      <div class="portal-grid">
+        <div class="portal-summary">
+          <div class="insp-id">Inspeção #4827</div>
+          <h3>Avaliação de Acabamento</h3>
+          <div class="loc">Vista Home Club · Bloco A · Apt 304</div>
+
+          <div class="big-score">
+            <div><span class="num">${notaStr}</span><span class="out"> / 10,0</span></div>
+            <div class="lbl">Nota final</div>
+          </div>
+
+          <div class="kv-row"><span class="k">Data</span><span class="v">15/05/2026</span></div>
+          <div class="kv-row"><span class="k">Inspetor</span><span class="v">Thaiane S. Paula</span></div>
+          <div class="kv-row"><span class="k">Empreiteiro</span><span class="v">Acabamentos Norte</span></div>
+          <div class="kv-row"><span class="k">Σ pesos respondidos</span><span class="v">${totalPesoRespondidos.toFixed(1).replace('.', ',')}</span></div>
+          <div class="kv-row"><span class="k">Σ contribuições</span><span class="v">${totalContrib.toFixed(2).replace('.', ',')}</span></div>
+          <div class="kv-row"><span class="k">Status</span><span class="v" style="color: var(--green); font-weight: 700;">${nota >= 7 ? 'Aprovada' : 'Em análise'}</span></div>
+        </div>
+
+        <div class="portal-table">
+          <div class="thead">
+            <span>Item</span>
+            <span>Peso</span>
+            <span>Resposta</span>
+            <span>Contribuição</span>
+            <span>Desconto</span>
+          </div>
+          ${state.c3_sections.map((sec, si) => `
+            <div class="trow section-row">Seção ${si + 1} · ${sec.name}</div>
+            ${sec.items.map((it, idx) => {
+              const pesoStr = parseFloat(it.peso).toFixed(1).replace('.', ',');
+              let pillHtml = '<span class="resp-pill" style="background: var(--gray-100); color: var(--gray-500)">Pendente</span>';
+              let contribHtml = '<span class="contrib na">—</span>';
+              let descHtml = '<span style="color: var(--gray-300)">—</span>';
+
+              if (it.response === 'conforme') {
+                pillHtml = '<span class="resp-pill conforme">✓ Conforme</span>';
+                contribHtml = `<span class="contrib pos">+${pesoStr}</span>`;
+              } else if (it.response === 'nc') {
+                pillHtml = '<span class="resp-pill nc">✗ Não Conforme</span>';
+                contribHtml = `<span class="contrib neg">0,0</span>`;
+              } else if (it.response === 'obs') {
+                const pct = it.obsValue == null ? it.descItem : it.obsValue;
+                const c = it.peso * (1 - pct / 100);
+                pillHtml = '<span class="resp-pill obs">◐ Observação</span>';
+                contribHtml = `<span class="contrib obs">+${c.toFixed(2).replace('.', ',')}</span>`;
+                descHtml = `<span class="desconto"><strong>−${pct}%</strong> do peso</span>`;
+              } else if (it.response === 'na') {
+                pillHtml = '<span class="resp-pill na">⊘ NA</span>';
+                contribHtml = `<span class="contrib na">redistribuído</span>`;
+              }
+
+              return `
+                <div class="trow">
+                  <span>${idx + 1}. ${it.text}</span>
+                  <span>${pesoStr}</span>
+                  <span>${pillHtml}</span>
+                  <span>${contribHtml}</span>
+                  <span>${descHtml}</span>
+                </div>
+              `;
+            }).join('')}
+          `).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ============================================
+// C5 — Dashboard avaliativo
+// ============================================
+function renderC5() {
+  return `
+    <div class="qq-topbar">
+      <span class="logo">QuizQuality</span>
+      <span class="breadcrumb">Dimas Construções / Vista Home Club</span>
+      <div class="right">
+        <span>👥</span><span>🔔</span><span>?</span>
+        <div class="avatar-tb">TS</div>
+      </div>
+    </div>
+
+    <div class="dash-page">
+      <div style="display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 14px;">
+        <div>
+          <h2 style="margin: 0; font-size: 18px;">Dashboard · Avaliativo</h2>
+          <p style="margin: 4px 0 0; font-size: 12px; color: var(--gray-500);">Visão específica para documentos do tipo Avaliativo</p>
+        </div>
+        <span class="nota-mini" style="font-size: 11px; padding: 4px 10px;">Tipo: Avaliativo</span>
+      </div>
+
+      <div class="dash-filters">
+        <div class="dash-filter">Empresa: <strong>Dimas Construções</strong> <span class="arrow">▾</span></div>
+        <div class="dash-filter">Projeto: <strong>Vista Home Club</strong> <span class="arrow">▾</span></div>
+        <div class="dash-filter">Tipo de documento: <strong>Avaliação de Acabamento</strong> <span class="arrow">▾</span></div>
+        <div class="dash-filter">Período: <strong>Maio/2026</strong> <span class="arrow">▾</span></div>
+      </div>
+
+      <div class="kpi-row">
+        <div class="kpi">
+          <div class="lbl">Nota média</div>
+          <div class="val orange">8,6 <span style="font-size: 14px; color: var(--gray-500); font-weight: 500;">/ 10</span></div>
+          <div class="sub">↑ 0,3 vs. mês anterior</div>
+        </div>
+        <div class="kpi">
+          <div class="lbl">% Observação</div>
+          <div class="val purple">14%</div>
+          <div class="sub">23 de 165 respostas</div>
+        </div>
+        <div class="kpi">
+          <div class="lbl">% Não Conforme</div>
+          <div class="val red">6%</div>
+          <div class="sub">10 de 165 respostas</div>
+        </div>
+        <div class="kpi">
+          <div class="lbl">Inspeções finalizadas</div>
+          <div class="val green">42</div>
+          <div class="sub">no período</div>
+        </div>
+      </div>
+
+      <div class="dash-grid">
+        <div class="chart-card">
+          <h4>Itens mais reprovados</h4>
+          <p class="chart-sub">Top 5 com mais NCs + Observações no período</p>
+          <div class="bar-chart-h">
+            <div class="bar-row">
+              <span class="lbl">Rejunte uniforme</span>
+              <div class="bar-track"><div class="bar-fill red" style="width: 78%;"></div></div>
+              <span class="val">18</span>
+            </div>
+            <div class="bar-row">
+              <span class="lbl">Hidráulica</span>
+              <div class="bar-track"><div class="bar-fill purple" style="width: 60%;"></div></div>
+              <span class="val">14</span>
+            </div>
+            <div class="bar-row">
+              <span class="lbl">Pintura interna</span>
+              <div class="bar-track"><div class="bar-fill orange" style="width: 48%;"></div></div>
+              <span class="val">11</span>
+            </div>
+            <div class="bar-row">
+              <span class="lbl">Esquadrias</span>
+              <div class="bar-track"><div class="bar-fill orange" style="width: 35%;"></div></div>
+              <span class="val">8</span>
+            </div>
+            <div class="bar-row">
+              <span class="lbl">Acabamento elétrico</span>
+              <div class="bar-track"><div class="bar-fill red" style="width: 22%;"></div></div>
+              <span class="val">5</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <h4>Evolução por tipo de resposta</h4>
+          <p class="chart-sub">Distribuição mensal — Conforme · Observação · NC</p>
+          <div class="timeline-chart">
+            ${[
+              { m: 'Jan', c: 60, o: 25, n: 15 },
+              { m: 'Fev', c: 65, o: 20, n: 15 },
+              { m: 'Mar', c: 70, o: 22, n: 8 },
+              { m: 'Abr', c: 72, o: 18, n: 10 },
+              { m: 'Mai', c: 80, o: 14, n: 6 },
+            ].map(d => `
+              <div class="tl-col">
+                <div class="stack">
+                  <span class="ncf" style="height: ${d.n}px"></span>
+                  <span class="obs" style="height: ${d.o}px"></span>
+                  <span class="conf" style="height: ${d.c}px"></span>
+                </div>
+                <span class="lbl">${d.m}</span>
+              </div>
+            `).join('')}
+          </div>
+          <div class="chart-legend">
+            <span><span class="swatch" style="background: var(--green);"></span> Conforme</span>
+            <span><span class="swatch" style="background: var(--new);"></span> Observação</span>
+            <span><span class="swatch" style="background: var(--red);"></span> Não Conforme</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-card">
+        <div class="grid-head">
+          <h4>Inspeções do período</h4>
+          <span class="grid-sub">Maio/2026 · ordenável por coluna</span>
+        </div>
+        <div class="aggrid">
+          <div class="ag-header">
+            <div class="ag-th">Inspeção <span class="sort">▼</span></div>
+            <div class="ag-th">Local <span class="sort idle">↕</span></div>
+            <div class="ag-th">Equipe <span class="sort idle">↕</span></div>
+            <div class="ag-th">Responsável <span class="sort idle">↕</span></div>
+            <div class="ag-th num">Data <span class="sort idle">↕</span></div>
+            <div class="ag-th num">Nota <span class="sort idle">↕</span></div>
+            <div class="ag-th">Status <span class="sort idle">↕</span></div>
+          </div>
+          ${[
+            { id: 'AV-4827', insp: 'Acabamento — Torre A', local: 'Bloco A · 12º and. · Ap. 1204', equipe: 'Acabamento Fino', resp: 'João Mendes',    data: '14/05', nota: 9.2, status: 'finalizada' },
+            { id: 'AV-4826', insp: 'Acabamento — Torre A', local: 'Bloco A · 11º and. · Ap. 1102', equipe: 'Acabamento Fino', resp: 'João Mendes',    data: '13/05', nota: 8.6, status: 'finalizada' },
+            { id: 'AV-4825', insp: 'Hidráulica — Torre B',  local: 'Bloco B · 8º and. · Ap. 804',   equipe: 'Instalações',     resp: 'Carla Souza',    data: '12/05', nota: 7.4, status: 'finalizada' },
+            { id: 'AV-4824', insp: 'Pintura — Áreas comuns', local: 'Bloco B · Térreo · Hall',       equipe: 'Pintura',         resp: 'Rafael Lima',    data: '10/05', nota: 6.1, status: 'andamento' },
+            { id: 'AV-4823', insp: 'Esquadrias — Torre A',   local: 'Bloco A · 9º and. · Ap. 902',    equipe: 'Esquadrias',      resp: 'Beatriz Alves',  data: '09/05', nota: 5.3, status: 'pendente' },
+            { id: 'AV-4822', insp: 'Acabamento — Torre B',   local: 'Bloco B · 6º and. · Ap. 602',    equipe: 'Acabamento Fino', resp: 'João Mendes',    data: '08/05', nota: 8.9, status: 'finalizada' },
+          ].map(r => {
+            const notaClass = r.nota >= 8 ? 'high' : r.nota >= 6 ? 'mid' : 'low';
+            const statusLbl = { finalizada: 'Finalizada', andamento: 'Em andamento', pendente: 'Pendente' }[r.status];
+            return `
+            <div class="ag-row">
+              <div class="ag-cell">
+                <div class="truncate">
+                  <div class="insp-main truncate">${r.insp}</div>
+                  <div class="insp-id">${r.id}</div>
+                </div>
+              </div>
+              <div class="ag-cell"><span class="truncate">${r.local}</span></div>
+              <div class="ag-cell"><span class="truncate">${r.equipe}</span></div>
+              <div class="ag-cell"><span class="truncate">${r.resp}</span></div>
+              <div class="ag-cell num muted">${r.data}</div>
+              <div class="ag-cell num"><span class="nota-cell ${notaClass}">${r.nota.toFixed(1).replace('.', ',')}</span></div>
+              <div class="ag-cell"><span class="status-cell ${r.status}">${statusLbl}</span></div>
+            </div>`;
+          }).join('')}
+          <div class="ag-footer">
+            <span>6 de 42 inspeções</span>
+            <span>Nota média do período: <strong style="color: var(--orange-deep);">8,6</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="next-iter">
+        <h5><strong>Hierarquia "Sessões → Blocos → Itens" espelhando o Excel da Dimas</strong></h5>
+        <p>Na reunião de 15/05, a Thaiane mostrou o Excel atual com estrutura <strong>Qualidade / Meio Ambiente</strong> (sessões), cada uma contendo <strong>Documentação · Cumprimento de procedimentos · Conferência de serviço · Controle tecnológico · Treinamento</strong> (blocos), com nota por nível.</p>
+        <p>Esta visão hierárquica vai entrar na <strong>iteração 2</strong> do dashboard, após confirmação de que os 4 KPIs + 2 gráficos atuais cobrem o caso de uso principal. Também está aguardando: <strong>gráfico de treinamento</strong> ("10 pessoas, 4 NCs") e análise discriminada por terceirizado.</p>
+      </div>
+    </div>
+  `;
+}
+
+// ============================================
+// NOTES PANEL
+// ============================================
+function renderNotes() {
+  const s = steps[state.step];
+  const notes = document.getElementById('notes');
+  const ruleHtml = s.rules.map(r => `
+    <div class="rule-card ${r.type}">
+      <div class="rn">${r.rn}</div>
+      <h4>${r.title}</h4>
+      <p>${r.body}</p>
+    </div>
+  `).join('');
+  const changesHtml = s.changes && s.changes.length ? `
+    <div class="changes-block">
+      <h5>Mudanças nesta tela vs. hoje</h5>
+      <ul>${s.changes.map(c => `<li>${c}</li>`).join('')}</ul>
+    </div>
+  ` : '';
+  notes.innerHTML = `
+    <div class="step-num">Cenário ${state.step + 1} de 5</div>
+    <h2>${s.title}</h2>
+    <p class="subtitle">${s.subtitle}</p>
+    ${ruleHtml}
+    ${changesHtml}
+    <div class="nav-step">
+      <button onclick="setStep(${Math.max(0, state.step - 1)})" ${state.step === 0 ? 'disabled' : ''}>← Anterior</button>
+      <button onclick="setStep(${Math.min(4, state.step + 1)})" ${state.step === 4 ? 'disabled' : ''}>Próximo →</button>
+      <span class="pos">${state.step + 1} / 5</span>
+    </div>
+  `;
+}
+
+// Boot
+render();
+</script>
+</body>
+</html>
