@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Protótipo — Documento Avaliativo v2 (QuizQuality)</title>
+<title>Protótipo — Documento Avaliativo v3 (QuizQuality)</title>
 <style>
   :root {
     --orange: #F26B22;
@@ -54,18 +54,6 @@
   .sidebar .sub { font-size: 12px; color: var(--gray-500); margin-bottom: 16px; line-height: 1.5; }
   .sidebar .sub strong { color: var(--gray-900); }
 
-  .origin-box {
-    background: white;
-    border-left: 3px solid var(--orange);
-    border-radius: 0 8px 8px 0;
-    padding: 10px 12px;
-    font-size: 11px;
-    color: var(--gray-700);
-    line-height: 1.45;
-    margin-bottom: 18px;
-  }
-  .origin-box strong { color: var(--orange); display: block; margin-bottom: 3px; font-size: 11px; }
-  .origin-box em { color: var(--gray-500); font-style: normal; font-size: 10px; }
 
   .scenario {
     background: white; border-radius: 12px; padding: 14px;
@@ -543,75 +531,44 @@
   }
   .quick-actions .qa-scope strong { color: var(--new); }
 
-  .nota-card {
-    margin: 14px 16px; padding: 14px;
-    background: linear-gradient(135deg, var(--orange), var(--orange-deep));
-    color: white; border-radius: 12px;
-    box-shadow: 0 4px 12px rgba(242,107,34,0.25);
-  }
-  .nota-card .label {
-    font-size: 10px; font-weight: 700; letter-spacing: .06em;
-    text-transform: uppercase; opacity: .9; margin-bottom: 6px;
-    display: flex; justify-content: space-between;
-  }
-  .nota-card .value {
-    display: flex; align-items: baseline; gap: 4px;
-  }
-  .nota-card .value .big {
-    font-size: 34px; font-weight: 700; line-height: 1;
-  }
-  .nota-card .value .small { font-size: 14px; opacity: .85; }
-  .nota-card .bar {
-    margin-top: 10px; height: 5px; background: rgba(255,255,255,0.25);
-    border-radius: 3px; overflow: hidden;
-  }
-  .nota-card .bar .fill {
-    height: 100%; background: white; transition: width .35s ease-out;
-  }
-  .nota-card .breakdown {
-    margin-top: 8px; font-size: 10px; opacity: .85;
-    display: flex; justify-content: space-between;
-  }
-
+  /* ---- Item no padrão de produção (app de inspeção atual) ----
+     v3: tela de resposta enxuta — sem card de nota, sem peso/contribuição
+     por item. Destaque para o item e a resposta. */
   .item-card {
-    margin: 10px 16px; border: 1px solid var(--gray-200);
-    border-radius: 10px; padding: 12px; background: white;
+    margin: 0; padding: 14px 16px;
+    border: 0; border-top: 1px solid var(--gray-100);
+    background: white;
   }
   .item-card.responded { background: var(--gray-50); }
-  .item-card .head-line {
-    display: flex; align-items: center; gap: 6px; margin-bottom: 8px;
-    font-size: 11px;
+  .item-card .top {
+    display: flex; align-items: center; gap: 9px; margin-bottom: 8px;
   }
-  .item-card .head-line .peso {
-    background: var(--gray-100); color: var(--gray-700);
-    padding: 2px 8px; border-radius: 10px; font-weight: 600;
+  .item-card .top .num { font-weight: 700; color: var(--gray-700); font-size: 13px; }
+  .item-card .top .lamp { margin-left: auto; color: var(--orange); font-size: 15px; cursor: pointer; }
+  .badge { font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 6px; }
+  .badge.pend { background: var(--gray-200); color: var(--gray-700); }
+  .badge.conf { background: var(--green-soft); color: var(--green); }
+  .badge.nc { background: var(--red-soft); color: var(--red); }
+  .badge.obs { background: var(--new-soft); color: var(--new); }
+  .badge.na { background: var(--gray-100); color: var(--gray-700); }
+  .item-card .qtext {
+    font-size: 14px; line-height: 1.35; margin-bottom: 11px; color: var(--gray-900);
   }
-  .item-card .head-line .contrib {
-    margin-left: auto; font-weight: 700;
+  .ans-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 9px;
   }
-  .item-card .head-line .contrib.pos { color: var(--green); }
-  .item-card .head-line .contrib.neg { color: var(--red); }
-  .item-card .head-line .contrib.obs { color: var(--new); }
-  .item-card .head-line .contrib.na { color: var(--gray-500); }
-  .item-card .question {
-    font-size: 13px; font-weight: 500; line-height: 1.35;
-    margin-bottom: 10px; color: var(--gray-900);
+  .ans {
+    border: 1px solid var(--gray-200); border-radius: 9px; padding: 11px;
+    font-size: 13px; font-weight: 600; display: flex; align-items: center;
+    justify-content: center; gap: 6px; cursor: pointer; font-family: inherit;
+    background: white; color: var(--gray-700); transition: all .12s; position: relative;
   }
-  .resp-buttons {
-    display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 5px;
-  }
-  .resp-btn {
-    padding: 8px 4px; border-radius: 6px; font-size: 10px; font-weight: 600;
-    border: 1px solid var(--gray-200); background: white; cursor: pointer;
-    color: var(--gray-700); transition: all .12s;
-    position: relative;
-  }
-  .resp-btn:hover { border-color: var(--gray-300); }
-  .resp-btn.active.conforme { background: var(--green); border-color: var(--green); color: white; }
-  .resp-btn.active.nc { background: var(--red); border-color: var(--red); color: white; }
-  .resp-btn.active.obs { background: var(--new); border-color: var(--new); color: white; }
-  .resp-btn.active.na { background: var(--gray-700); border-color: var(--gray-700); color: white; }
-  .resp-btn.obs-tag::after {
+  .ans:hover { border-color: var(--gray-300); }
+  .ans.active.conf { background: var(--green); border-color: var(--green); color: white; }
+  .ans.active.nc { background: var(--red); border-color: var(--red); color: white; }
+  .ans.active.obs { background: var(--new); border-color: var(--new); color: white; }
+  .ans.active.na { background: var(--gray-700); border-color: var(--gray-700); color: white; }
+  .ans.obs-tag::after {
     content: 'NOVO'; position: absolute; top: -7px; right: -2px;
     background: var(--new); color: white; font-size: 7px;
     padding: 1px 4px; border-radius: 3px; font-weight: 700; letter-spacing: .04em;
@@ -650,13 +607,6 @@
   }
   .obs-controls .num-wrap input:focus { outline: 0; }
   .obs-controls .num-wrap span { font-size: 11px; color: var(--new); font-weight: 600; }
-  .obs-explain {
-    font-size: 10px; color: var(--gray-700); margin-top: 6px; line-height: 1.4;
-  }
-  .obs-explain code {
-    background: white; padding: 1px 4px; border-radius: 3px;
-    color: var(--new); font-weight: 600;
-  }
 
   .na-info {
     margin-top: 8px; padding: 6px 8px;
@@ -845,22 +795,6 @@
     width: 10px; height: 10px; border-radius: 2px;
   }
 
-  .next-iter {
-    background: var(--blue-soft); border: 1px dashed var(--blue);
-    border-radius: 8px; padding: 14px; margin-top: 16px;
-  }
-  .next-iter h5 {
-    margin: 0 0 6px; font-size: 11px; color: var(--blue);
-    font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
-    display: flex; align-items: center; gap: 6px;
-  }
-  .next-iter h5::before {
-    content: 'PRÓXIMA ITERAÇÃO'; background: var(--blue); color: white;
-    font-size: 9px; padding: 2px 6px; border-radius: 3px; letter-spacing: .04em;
-  }
-  .next-iter h5 strong { font-weight: 700; }
-  .next-iter p { margin: 0; font-size: 12px; color: var(--gray-700); line-height: 1.5; }
-  .next-iter p + p { margin-top: 8px; }
 
   /* ============ AG-Grid style data grid (Dashboard) ============ */
   .grid-card {
@@ -960,39 +894,33 @@
 
   <!-- ============== SIDEBAR ============== -->
   <aside class="sidebar">
-    <h1>QuizQuality — Avaliativo v2</h1>
-    <div class="sub"><strong>Documento Avaliativo</strong> — terceira finalidade do QQ. Pesos por item, nota 0–10, com tipo de resposta <strong>Observação</strong> (conforme parcial).</div>
-
-    <div class="origin-box">
-      <strong>Origem do feedback</strong>
-      Reunião com <strong>Thaiane (Dimas)</strong> e Isabela em 15/05/2026 (47 min).<br>
-      <em>3 ajustes pedidos: 1) tipo Observação com % de desconto · 2) entrada da nota dupla (barra + digitação) · 3) dashboard espelhando o Excel dela.</em>
-    </div>
+    <h1>QuizQuality — Avaliativo v3</h1>
+    <div class="sub"><strong>Documento Avaliativo</strong> — terceira finalidade do QQ. Pesos <strong>livres</strong> por item, nota 0–10 por <strong>média ponderada</strong>, com tipo de resposta <strong>Aceito sob concessão</strong> (conforme parcial). Tela de resposta <strong>enxuta</strong>, no visual do app de produção: foco no item e na resposta — a nota aparece no portal e no dashboard.</div>
 
     <div class="scenario active" data-step="0" onclick="setStep(0)">
       <span class="tag web">Web · C1</span>
       <h3>Admin · Criar tipo "Avaliativo"</h3>
-      <p>Modal "Novo tipo de documento" — finalidade Avaliativo aparece como nova opção; % desconto da Observação configurável no documento.</p>
+      <p>Modal "Novo tipo de documento" — finalidade Avaliativo aparece como nova opção; % desconto da concessão configurável no documento.</p>
     </div>
     <div class="scenario" data-step="1" onclick="setStep(1)">
       <span class="tag web">Web · C2</span>
       <h3>Admin · Editor de itens</h3>
-      <p>Pesos por item, validação soma 10. Tipo Observação aparece como 3ª opção; item pode sobrescrever % do documento.</p>
+      <p>Peso <strong>livre</strong> por item (sem trava de soma 10) — a nota é média ponderada. Tipo Aceito sob concessão aparece como 3ª opção; item pode sobrescrever % do documento.</p>
     </div>
     <div class="scenario" data-step="2" onclick="setStep(2)">
       <span class="tag mobile">Mobile · C3</span>
-      <h3>App · Resposta com Observação</h3>
-      <p>Inspeção com 3 seções (navegação igual ao app). Ações rápidas respondem todos os itens de uma vez. Tocar em "Observação" abre barrinha + digitação; nota parcial ao vivo.</p>
+      <h3>App · Resposta com Aceito sob concessão</h3>
+      <p>Tela enxuta no visual de produção: só item + resposta (sem nota, sem peso). Inspeção em 3 seções (navegação igual ao app); ações rápidas respondem tudo de uma vez. Tocar em "Aceito sob concessão" abre barrinha + digitação.</p>
     </div>
     <div class="scenario" data-step="3" onclick="setStep(3)">
       <span class="tag web">Web · C4</span>
       <h3>Portal · Visualização da inspeção</h3>
-      <p>Detalhe da inspeção avaliativa. Tabela por item: peso, resposta, contribuição, desconto da Observação quando aplicável.</p>
+      <p>Detalhe da inspeção avaliativa. Tabela por item: peso, resposta, contribuição, desconto da concessão quando aplicável.</p>
     </div>
     <div class="scenario" data-step="4" onclick="setStep(4)">
       <span class="tag web">Web · C5</span>
       <h3>Dashboard avaliativo</h3>
-      <p>Médias, ranking, evolução temporal de Observações vs NCs. Hierarquia "estilo Excel da Dimas" como próxima iteração.</p>
+      <p>Médias, ranking e evolução temporal de Concessões vs NCs ao longo do tempo.</p>
     </div>
 
     <div class="legend">
@@ -1025,7 +953,7 @@ const state = {
 
   // C1 - Admin Criar Tipo
   c1_finalidade: 'avaliativo',   // inspecao | vistoria | avaliativo
-  c1_desconto: 10,               // % default da Observação no documento
+  c1_desconto: 10,               // % default da concessão no documento
 
   // C2 - Editor itens (peso, com tipos disponíveis)
   c2_items: [
@@ -1067,63 +995,61 @@ const steps = [
     subtitle: 'Web · modal "Novo tipo de documento" — terceira finalidade aparece ao lado de Inspeção e Vistoria.',
     rules: [
       { type: 'new', rn: 'RN-01', title: 'Nova finalidade "Avaliativo"',
-        body: 'Tipo de documento ganha uma 3ª opção de finalidade (ao lado de Inspeção e Vistoria). Documentos criados com essa finalidade habilitam pesos por item, nota 0–10 agregada e tipo de resposta Observação.' },
-      { type: 'new', rn: 'RN-02', title: '% de desconto da Observação no documento',
-        body: 'Cada documento avaliativo tem um campo "% de desconto da Observação" (default 10%). É a regra-mãe: aplica-se a todos os itens — vinda direta da fala da Thaiane: "hoje nossa regra é menos 10%, mas pode ser 20% um dia".' },
+        body: 'Tipo de documento ganha uma 3ª opção de finalidade (ao lado de Inspeção e Vistoria). Documentos criados com essa finalidade habilitam pesos por item, nota 0–10 agregada e tipo de resposta Aceito sob concessão.' },
+      { type: 'new', rn: 'RN-02', title: '% de desconto da concessão no documento',
+        body: 'Cada documento avaliativo tem um campo "% de desconto da concessão" (default 10%). É a regra-mãe: aplica-se a todos os itens e é configurável (ex.: 10% hoje, pode ser 20%).' },
       { type: 'preserved', rn: 'RN-PR-01', title: 'Fluxo de criação de tipo não muda',
         body: 'Botão "Novo tipo de documento", campos Nome/Abreviação/Padrão e validações existentes permanecem — só uma nova finalidade entra no rol.' },
     ],
     changes: [
       'Adiciona a opção <strong>Avaliativo</strong> ao radio de finalidade no modal de criação',
-      'Quando Avaliativo é selecionado, revela bloco "% de desconto da Observação" (default 10%)',
+      'Quando Avaliativo é selecionado, revela bloco "% de desconto da concessão" (default 10%)',
       'Persistir esse campo no tipo de documento (impacto no schema)',
     ],
   },
   {
     title: 'Admin · Editor de itens com pesos',
-    subtitle: 'Web · editor de documento — soma de pesos = 10 trava o Salvar. Tipo Observação aparece como 3ª opção de resposta.',
+    subtitle: 'Web · editor de documento — peso livre por item (sem trava de soma 10). Tipo Aceito sob concessão aparece como 3ª opção de resposta.',
     rules: [
-      { type: 'new', rn: 'RN-03', title: 'Pesos somam exatamente 10',
-        body: 'Coluna "Peso" em cada item. Barra de validação no topo: verde quando soma = 10, vermelho quando estoura, amarelo quando falta. Salvar só habilita quando soma bate exatamente em 10.' },
-      { type: 'new', rn: 'RN-04', title: 'Tipo de resposta "Observação" (3º estado)',
-        body: 'Em itens com tipo de resposta de conformidade, além de Conforme / Não Conforme / Não se Aplica, surge Observação — um conforme parcial que aplica desconto sobre o peso do item.' },
+      { type: 'changed', rn: 'RN-03', title: 'Peso livre por item (média ponderada)',
+        body: 'Coluna "Peso" em cada item, com valor livre — <strong>acabou a trava "soma = 10"</strong>. A soma vira só um indicador informativo e o Salvar não trava mais. A nota é a <strong>média ponderada</strong> dos itens, normalizada por Σ pesos respondidos.' },
+      { type: 'new', rn: 'RN-04', title: 'Tipo de resposta "Aceito sob concessão" (3º estado)',
+        body: 'Em itens com tipo de resposta de conformidade, além de Conforme / Não Conforme / Não se Aplica, surge Aceito sob concessão — um conforme parcial que aplica desconto sobre o peso do item. <strong>Reaproveita o termo já usado no produto</strong> (Vistoria / Relatório de Entregas), em vez de criar um termo novo — só a mecânica de % é nova.' },
       { type: 'new', rn: 'RN-02b', title: 'Item pode sobrescrever a % do documento',
         body: 'Toggle "Definir % específica para este item": quando ligado, item usa sua própria %. Quando desligado, herda a % do documento. Aderente a casos em que um item específico tem regra diferente.' },
       { type: 'preserved', rn: 'RN-PR-02', title: 'Outros tipos de item (Data, Texto, Monetário…) preservados',
         body: 'A nova mecânica só afeta itens de conformidade. Os demais tipos do QQ continuam idênticos — não entram na régua de pesos e seguem o gate de "campo preenchido" atual.' },
     ],
     changes: [
-      'Nova coluna "<strong>Peso</strong>" na linha de cada item (input numérico 0,1–10,0)',
-      'Barra horizontal no topo mostrando <strong>soma dos pesos / 10</strong> em tempo real',
-      'Salvar desabilitado enquanto soma ≠ 10 (microcopy explica o motivo)',
-      'Expand do item mostra preview dos 4 chips de resposta (incluindo Observação <span style="color:var(--new);font-weight:700">NOVO</span>) + toggle de % específica',
+      'Coluna "<strong>Peso</strong>" na linha de cada item (valor <strong>livre</strong>, sem exigir soma 10)',
+      'Indicador <strong>Σ pesos</strong> no topo é apenas informativo — <strong>não trava</strong> o Salvar',
+      'Nota calculada por <strong>média ponderada</strong> (normalizada por Σ pesos respondidos)',
+      'Expand do item mostra preview dos 4 chips de resposta (incluindo Aceito sob concessão <span style="color:var(--new);font-weight:700">NOVO</span>) + toggle de % específica',
     ],
   },
   {
-    title: 'App · Resposta com Observação',
-    subtitle: 'Mobile · inspeção em 3 seções, navegáveis pela pílula "Seções ▾". Ações rápidas respondem tudo de uma vez. Cada item tem 4 botões (Conforme / NC / Observação / NA).',
+    title: 'App · Resposta com Aceito sob concessão',
+    subtitle: 'Mobile · tela enxuta no visual do app de produção — só item + resposta, sem nota e sem peso. Inspeção em 3 seções; cada item tem 4 botões (Conforme / NC / Concessão / NA).',
     rules: [
-      { type: 'new', rn: 'RN-12', title: 'Navegação por seções igual ao app',
+      { type: 'changed', rn: 'RN-09', title: 'Tela enxuta: sem nota e sem peso na resposta',
+        body: 'Saiu o card de nota parcial do topo e, em cada item, o peso e a contribuição ("+pts"). A tela volta ao <strong>visual do app de produção</strong> (nº + pergunta + botões), com destaque só ao item e à resposta. A <strong>nota é calculada nos bastidores</strong> (média ponderada) e aparece no Portal (C4) e no Dashboard (C5).' },
+      { type: 'preserved', rn: 'RN-22', title: 'Navegação por seções igual ao app',
         body: 'A inspeção é dividida em seções (Acabamento · Hidráulica · Elétrica). Título da seção atual no topo + pílula <strong>"Seções ▾"</strong> abre a lista com progresso por seção (✓ completa · ◐ parcial · vazia) — mesmo padrão do app de inspeção atual.' },
-      { type: 'new', rn: 'RN-13', title: 'Ações rápidas: responder a inspeção de uma vez',
-        body: 'Barra de ação em massa aplica uma resposta a <strong>todos os itens das 3 seções</strong> simultaneamente: "Tudo Conforme" (caminho feliz → nota 10), "Tudo NA" ou "Limpar". O inspetor parte do bloco respondido e só mexe nas exceções — reduz toques numa inspeção longa.' },
-      { type: 'changed', rn: 'RN-07b', title: 'Nota parcial agrega a inspeção inteira',
-        body: 'O card laranja sticky soma as contribuições de todas as seções (não só da seção aberta). A soma de pesos = 10 é distribuída entre as 3 seções, mantendo a regra do documento.' },
-      { type: 'new', rn: 'RN-05', title: 'Controle dual: barra + digitação',
-        body: 'Ao escolher Observação, abre painel com barra deslizante (0–100%) e campo numérico ao lado. Os dois são sincronizados — Thaiane pediu poder digitar valores precisos como 1,44%, mas mantendo barra para casos mais rápidos.' },
-      { type: 'new', rn: 'RN-06', title: 'Cálculo da contribuição transparente',
-        body: 'Logo abaixo dos controles, microcopy mostra a fórmula aplicada: <code>contribuição = peso × (1 − desconto%)</code>. Resultado visível em cima do item ("+3,6 pts" / "+3,2 pts"), e nota parcial atualiza ao vivo no card laranja.' },
-      { type: 'new', rn: 'RN-07', title: 'Cálculo da nota parcial em tempo real',
-        body: '<code>nota_parcial = (Σ contribuições / Σ pesos respondidos não-NA) × 10</code>. Card laranja sticky no topo. NA redistribui peso (mantém regra herdada da Vistoria).' },
-      { type: 'changed', rn: 'RN-PR-03', title: 'Sync mobile preservado',
+      { type: 'new', rn: 'RN-23', title: 'Ações rápidas: responder a inspeção de uma vez',
+        body: 'Barra de ação em massa aplica uma resposta a <strong>todos os itens das 3 seções</strong> simultaneamente: "Tudo Conforme", "Tudo NA" ou "Limpar". O inspetor parte do bloco respondido e só mexe nas exceções — reduz toques numa inspeção longa.' },
+      { type: 'new', rn: 'RN-10', title: 'Quatro estados de resposta',
+        body: 'Cada item de conformidade exibe <strong>4 botões</strong>: Conforme · Não Conforme · <strong>Concessão</strong> (Aceito sob concessão) · Não se Aplica. (Antes eram 3.)' },
+      { type: 'new', rn: 'RN-11', title: 'Controle dual: barra + digitação',
+        body: 'Ao escolher Aceito sob concessão, abre painel com barra deslizante (0–100%) e campo numérico ao lado, sincronizados — permite digitar valores precisos como 1,44%, mantendo a barra para o caso rápido. O controle continua (é a mecânica da resposta); o que saiu foi a microcopy de pontos.' },
+      { type: 'preserved', rn: 'RN-14', title: 'Sync mobile preservado',
         body: 'Respostas avaliativas entram na mesma fila de sync das outras inspeções (botão laranja "Sincronizar"). Sem mecânica nova para enviar — só payload novo.' },
     ],
     changes: [
+      'Tela de resposta volta ao <strong>visual do app de produção</strong> (item = nº + pergunta + botões), <strong>sem card de nota</strong> e <strong>sem peso/contribuição</strong> por item',
       'Inspeção dividida em <strong>3 seções</strong> com navegação pela pílula <strong>"Seções ▾"</strong> (progresso por seção), espelhando o app atual',
       'Barra de <strong>ações rápidas</strong> (Tudo Conforme · Tudo NA · Limpar) responde <strong>todos os itens da inspeção de uma vez</strong>',
-      'Cada item de conformidade ganha <strong>4 botões</strong> (antes eram 3): Conforme · Não Conforme · <strong style="color:var(--new)">Observação NOVO</strong> · NA',
-      'Tocar em Observação expande painel com barra + input numérico (<strong>"quanto tirar da nota?"</strong>)',
-      'Card laranja sticky no topo mostra <strong>nota parcial 0–10</strong> da inspeção inteira, sempre atualizada',
+      'Cada item de conformidade tem <strong>4 botões</strong> (antes eram 3): Conforme · Não Conforme · <strong style="color:var(--new)">Concessão NOVO</strong> · Não se Aplica',
+      'Tocar em Aceito sob concessão expande painel com barra + input numérico (<strong>"quanto tirar da nota?"</strong>) — sem mostrar a contribuição em pontos',
     ],
   },
   {
@@ -1133,24 +1059,24 @@ const steps = [
       { type: 'new', rn: 'RN-08', title: 'Card de nota final no resumo',
         body: 'Coluna lateral mostra nota final destacada (0–10) em card laranja. Sob ela, KVs: data, inspetor, terceirizado, local, soma dos pesos, redistribuição NA aplicada.' },
       { type: 'new', rn: 'RN-09', title: 'Tabela por item com cálculo explícito',
-        body: 'Item · Peso · Resposta (chip colorido) · Contribuição · Desconto (quando Observação). Auditor consegue reconstruir a nota sem precisar refazer conta de cabeça.' },
+        body: 'Item · Peso · Resposta (chip colorido) · Contribuição · Desconto (quando Aceito sob concessão). Auditor consegue reconstruir a nota sem precisar refazer conta de cabeça.' },
       { type: 'preserved', rn: 'RN-PR-04', title: 'Layout do portal preservado',
         body: 'Mantém a estética QuizQuality web — top bar laranja, breadcrumb, painel branco. A novidade é só o conteúdo do drawer/página de detalhe.' },
     ],
     changes: [
       'Página de inspeção ganha duas regiões: <strong>resumo (esquerda)</strong> com nota grande, e <strong>tabela detalhada (direita)</strong>',
-      'Cada linha mostra <strong>desconto aplicado</strong> quando a resposta foi Observação (vai pra auditoria)',
+      'Cada linha mostra <strong>desconto aplicado</strong> quando a resposta foi Aceito sob concessão (vai pra auditoria)',
       'Linhas de seção e cabeçalho preservados — bate com como o QQ já organiza inspeções hoje',
     ],
   },
   {
     title: 'Dashboard avaliativo',
-    subtitle: 'Web · KPIs do tipo de documento avaliativo + gráficos. Hierarquia "estilo Excel da Dimas" marcada como próxima iteração.',
+    subtitle: 'Web · KPIs do tipo de documento avaliativo + gráficos + tabela de inspeções do período.',
     rules: [
       { type: 'new', rn: 'RN-10', title: 'KPIs específicos do avaliativo',
-        body: 'Média geral 0–10 do período · % de Observações sobre total · % de NCs · número de inspeções avaliativas finalizadas. Métricas que não existem nos dashboards atuais (Conforme/NC/Pendente).' },
+        body: 'Média geral 0–10 do período · % de Concessões sobre total · % de NCs · número de inspeções avaliativas finalizadas. Métricas que não existem nos dashboards atuais (Conforme/NC/Pendente).' },
       { type: 'new', rn: 'RN-11', title: 'Evolução temporal por tipo de resposta',
-        body: 'Stacked bar mensal: Conforme · Observação · NC. Permite enxergar tendência — exatamente o que Thaiane mostrou no Excel ("quanto tive de Observação no mês").' },
+        body: 'Stacked bar mensal: Conforme · Concessão · NC. Permite enxergar a tendência ao longo do tempo (quanto se teve fora do padrão a cada mês).' },
       { type: 'preserved', rn: 'RN-PR-05', title: 'Filtros e estrutura do dashboard atual preservados',
         body: 'Mesmos filtros de empresa, projeto, período. Quando o documento for do tipo Avaliativo, o dashboard troca para esta visão; nos demais tipos, segue a visão atual.' },
     ],
@@ -1158,7 +1084,7 @@ const steps = [
       '<strong>4 KPIs no topo</strong> específicos do avaliativo (Média 0–10, %Obs, %NC, Total inspeções)',
       'Gráfico "<strong>Itens mais reprovados</strong>" com barras horizontais',
       'Gráfico "<strong>Evolução por tipo de resposta</strong>" (stacked bar mensal)',
-      'Callout <strong>"Próxima iteração: hierarquia Sessões → Blocos → Itens"</strong> espelhando o Excel mostrado pela Dimas',
+      '<strong>Tabela de inspeções do período</strong> (ordenável) com nota e status por inspeção',
     ],
   },
 ];
@@ -1186,7 +1112,7 @@ function render() {
       <div class="phone">
         <div class="phone-screen">${renderMobile()}</div>
       </div>
-      <div class="footer-mini">Toque em <strong>"Tudo Conforme"</strong> para responder as 3 seções de uma vez · troque de seção pela pílula <strong>"Seções ▾"</strong> · toque em <strong>Observação</strong> e ajuste a % para ver a nota parcial mudar.</div>
+      <div class="footer-mini">Tela enxuta no visual de produção — só item + resposta, sem nota. Toque em <strong>"Tudo Conforme"</strong> para responder as 3 seções de uma vez · troque de seção pela pílula <strong>"Seções ▾"</strong> · toque em <strong>Concessão</strong> para abrir o controle de %.</div>
     `;
   } else {
     let content = '';
@@ -1219,9 +1145,9 @@ function browserUrl() {
 
 function footerText() {
   if (state.step === 0) return 'Selecione a finalidade <strong>Avaliativo</strong> para ver o campo de % de desconto aparecer.';
-  if (state.step === 1) return 'Ajuste os pesos — a barra muda de cor quando a soma diverge de 10. Clique em "⋯" de um item para ver o expand.';
-  if (state.step === 3) return 'Observe a coluna "Desconto" — só aparece nos itens respondidos como Observação.';
-  if (state.step === 4) return 'Dashboard com KPIs específicos do avaliativo. Próxima iteração: hierarquia Sessões → Blocos espelhando o Excel da Dimas.';
+  if (state.step === 1) return 'Ajuste os pesos livremente — não precisa somar 10; o Σ pesos é só informativo e o Salvar não trava. Clique em "⋯" de um item para ver o expand.';
+  if (state.step === 3) return 'Observe a coluna "Desconto" — só aparece nos itens respondidos como Aceito sob concessão.';
+  if (state.step === 4) return 'Dashboard com KPIs específicos do avaliativo, gráficos e tabela de inspeções do período.';
   return '';
 }
 
@@ -1232,7 +1158,7 @@ function renderC1() {
   return `
     <div class="qq-topbar">
       <span class="logo">QuizQuality</span>
-      <span class="breadcrumb">Construtora JVFM / Zazá</span>
+      <span class="breadcrumb">Construtora Vértice / Residencial Aurora</span>
       <div class="right">
         <span>👥</span><span>🔔</span><span>?</span>
         <div class="avatar-tb">MM</div>
@@ -1272,7 +1198,7 @@ function renderC1() {
               <p class="hint">${
                 state.c1_finalidade === 'inspecao' ? 'Padrão atual do QQ: Conforme / Não Conforme / NA por item. Status agregado por status de pergunta.' :
                 state.c1_finalidade === 'vistoria' ? 'Documento com termo de aceite e assinatura obrigatória. Usado em entrega de unidade.' :
-                'Itens com peso individual, somando 10. Nota final 0–10 agregada. Inclui tipo de resposta <strong>Observação</strong> (conforme parcial).'
+                'Itens com peso individual (livre). Nota final 0–10 por média ponderada. Inclui tipo de resposta <strong>Aceito sob concessão</strong> (conforme parcial).'
               }</p>
             </div>
 
@@ -1297,12 +1223,12 @@ function renderC1() {
             ${state.c1_finalidade === 'avaliativo' ? `
               <div class="conditional-block pulse">
                 <div class="head">Configuração específica do Avaliativo</div>
-                <label style="font-size: 12px; font-weight: 600; color: var(--gray-700); display: block; margin-bottom: 6px;">% de desconto da Observação</label>
+                <label style="font-size: 12px; font-weight: 600; color: var(--gray-700); display: block; margin-bottom: 6px;">% de desconto da concessão</label>
                 <div class="number-input-with-suffix">
                   <input type="number" min="0" max="100" step="1" value="${state.c1_desconto}" oninput="state.c1_desconto = Math.max(0, Math.min(100, parseInt(this.value)||0)); render()" />
                   <span class="suffix">%</span>
                 </div>
-                <p class="hint" style="margin-top: 8px;">Quando o inspetor responder um item como <strong>Observação</strong>, o item contribui com <strong>${(100 - state.c1_desconto)}%</strong> do seu peso (em vez de 100% como em Conforme). <em>Cada item poderá sobrescrever este valor, se necessário.</em></p>
+                <p class="hint" style="margin-top: 8px;">Quando o inspetor responder um item como <strong>Aceito sob concessão</strong>, o item contribui com <strong>${(100 - state.c1_desconto)}%</strong> do seu peso (em vez de 100% como em Conforme). <em>Cada item poderá sobrescrever este valor, se necessário.</em></p>
               </div>
             ` : ''}
           </div>
@@ -1320,18 +1246,15 @@ function renderC1() {
 // C2 — Admin · Editor de itens
 // ============================================
 function renderC2() {
+  // v3 (RN-03): pesos livres — não há mais a trava "soma = 10". A soma é só
+  // informativa; a nota é média ponderada normalizada por Σ pesos respondidos.
   const somaPesos = state.c2_items.reduce((s, i) => s + (parseFloat(i.peso) || 0), 0);
   const somaStr = somaPesos.toFixed(1).replace('.', ',');
-  let statusClass = 'warn'; let statusText = `Falta ${(10 - somaPesos).toFixed(1).replace('.', ',')}`;
-  if (Math.abs(somaPesos - 10) < 0.01) { statusClass = 'ok'; statusText = 'OK · Pode salvar'; }
-  else if (somaPesos > 10) { statusClass = 'over'; statusText = `Excede ${(somaPesos - 10).toFixed(1).replace('.', ',')}`; }
-  const pct = Math.min(100, (somaPesos / 10) * 100);
-  const canSave = Math.abs(somaPesos - 10) < 0.01;
 
   return `
     <div class="qq-topbar">
       <span class="logo">QuizQuality</span>
-      <span class="breadcrumb">Construtora JVFM / Zazá</span>
+      <span class="breadcrumb">Construtora Vértice / Residencial Aurora</span>
       <div class="right">
         <span>👥</span><span>🔔</span><span>?</span>
         <div class="avatar-tb">MM</div>
@@ -1352,17 +1275,14 @@ function renderC2() {
       <div class="meta">
         <span>Versão: <strong>0</strong></span>
         <span>Última revisão: <strong>15/05/2026</strong></span>
-        <span>% Observação (documento): <strong>${state.c2_docDesconto}%</strong></span>
+        <span>% Concessão (documento): <strong>${state.c2_docDesconto}%</strong></span>
       </div>
     </div>
 
     <div class="weight-bar">
-      <span class="label">Soma dos pesos</span>
-      <div class="progress">
-        <div class="fill ${statusClass}" style="width: ${pct}%"></div>
-      </div>
-      <span class="stat ${statusClass}">${somaStr} / 10,0</span>
-      <span style="font-size: 11px; color: var(--gray-500); padding-left: 6px; border-left: 1px solid var(--gray-200);">${statusText}</span>
+      <span class="label">Σ pesos</span>
+      <span class="stat" style="color: var(--gray-700);">${somaStr}</span>
+      <span style="flex: 1; font-size: 11px; color: var(--gray-500); padding-left: 10px; border-left: 1px solid var(--gray-200); line-height: 1.4;">Cada item tem seu <strong>peso livre</strong> — a nota é <strong>média ponderada</strong> dos itens (não precisa somar 10).</span>
     </div>
 
     <div class="editor-section">
@@ -1383,7 +1303,7 @@ function renderC2() {
             <div class="resp-type-row">
               <span class="resp-chip conforme">✓ Conforme · ${it.peso} pts</span>
               <span class="resp-chip nc">✗ N/C · 0 pts</span>
-              <span class="resp-chip obs">◐ Observação</span>
+              <span class="resp-chip obs">◐ Concessão</span>
               <span class="resp-chip na">⊘ NA</span>
             </div>
 
@@ -1399,7 +1319,7 @@ function renderC2() {
                   <input type="number" min="0" max="100" step="1" value="${it.descItem}" oninput="state.c2_items[${idx}].descItem = parseInt(this.value)||0; render()" />
                   <span class="suffix">%</span>
                 </div>
-                <span style="font-size: 11px; color: var(--new); font-weight: 600;">Observação contribui ${(100 - it.descItem)}% do peso</span>
+                <span style="font-size: 11px; color: var(--new); font-weight: 600;">Concessão contribui ${(100 - it.descItem)}% do peso</span>
               </div>
             ` : ''}
           </div>
@@ -1411,9 +1331,7 @@ function renderC2() {
 
     <div style="padding: 16px 20px; border-top: 1px solid var(--gray-200); background: white; display: flex; justify-content: flex-end; gap: 8px;">
       <button class="btn-secondary">Cancelar</button>
-      <button class="btn-primary" ${canSave ? '' : 'disabled style="opacity:.45; cursor:not-allowed;"'}>
-        ${canSave ? 'Salvar documento' : `Salvar bloqueado · soma ≠ 10`}
-      </button>
+      <button class="btn-primary">Salvar documento</button>
     </div>
   `;
 }
@@ -1426,24 +1344,12 @@ function c3AllItems() {
 }
 
 function renderMobile() {
-  // calcula nota parcial considerando a inspeção inteira (todas as seções)
+  // v3: a tela de resposta NÃO exibe nota. A nota (média ponderada das
+  // contribuições, normalizada por Σ pesos respondidos) é calculada nos
+  // bastidores e aparece só no Portal (C4) e no Dashboard (C5).
   const allItems = c3AllItems();
-  let totalContrib = 0;
-  let totalPesoRespondidos = 0;
-  allItems.forEach(it => {
-    if (!it.response || it.response === 'na') return;
-    totalPesoRespondidos += parseFloat(it.peso) || 0;
-    if (it.response === 'conforme') totalContrib += parseFloat(it.peso) || 0;
-    else if (it.response === 'nc') totalContrib += 0;
-    else if (it.response === 'obs') {
-      const pct = it.obsValue == null ? it.descItem : it.obsValue;
-      totalContrib += (parseFloat(it.peso) || 0) * (1 - pct / 100);
-    }
-  });
   const total = allItems.length;
   const respondidos = allItems.filter(i => i.response !== null).length;
-  const nota = totalPesoRespondidos === 0 ? 0 : (totalContrib / totalPesoRespondidos) * 10;
-  const notaStr = nota.toFixed(1).replace('.', ',');
 
   const secIdx = state.c3_currentSection;
   const sec = state.c3_sections[secIdx];
@@ -1472,28 +1378,12 @@ function renderMobile() {
       <span class="back">←</span>
       <div style="flex:1">
         <div style="font-size: 13px; font-weight: 600;">Avaliação de Acabamento</div>
-        <div class="title">Insp #4827 · Vista Home · Bloco A · Apt 304</div>
+        <div class="title">Insp #4827 · Residencial Aurora · Bloco A · Apt 304</div>
       </div>
       <div class="icons"><span>💡</span><span>☁️</span><span>≡</span></div>
     </div>
 
     <div class="screen-content">
-      <div class="nota-card">
-        <div class="label">
-          <span>Nota parcial · inspeção</span>
-          <span style="font-weight: 500; opacity: .85;">${respondidos} de ${total} respondidos</span>
-        </div>
-        <div class="value">
-          <span class="big">${notaStr}</span>
-          <span class="small">/ 10,0</span>
-        </div>
-        <div class="bar"><div class="fill" style="width: ${(nota / 10) * 100}%"></div></div>
-        <div class="breakdown">
-          <span>Σ contribuições: <strong>${totalContrib.toFixed(2).replace('.', ',')}</strong></span>
-          <span>Σ pesos respondidos: <strong>${totalPesoRespondidos.toFixed(1).replace('.', ',')}</strong></span>
-        </div>
-      </div>
-
       <!-- navegação entre seções — espelha o app (título + pílula "Seções ▾") -->
       <div class="sec-nav">
         <div class="sec-title">
@@ -1532,36 +1422,30 @@ function renderMobile() {
 
 function renderC3Item(it, secIdx, idx) {
   const path = `state.c3_sections[${secIdx}].items[${idx}]`;
-  const pesoStr = parseFloat(it.peso).toFixed(1).replace('.', ',');
 
-  // contribuição preview
-  let contrib = null; let contribClass = '';
-  if (it.response === 'conforme') { contrib = `+${pesoStr} pts`; contribClass = 'pos'; }
-  else if (it.response === 'nc') { contrib = `0 pts`; contribClass = 'neg'; }
-  else if (it.response === 'na') { contrib = `redistribuído`; contribClass = 'na'; }
-  else if (it.response === 'obs') {
-    const pct = it.obsValue == null ? it.descItem : it.obsValue;
-    const c = it.peso * (1 - pct / 100);
-    contrib = `+${c.toFixed(2).replace('.', ',')} pts`;
-    contribClass = 'obs';
-  }
+  // v3: badge de status apenas — sem peso e sem contribuição/nota por item
+  let badge = '<span class="badge pend">Pendente</span>';
+  if (it.response === 'conforme') badge = '<span class="badge conf">✓ Conforme</span>';
+  else if (it.response === 'nc') badge = '<span class="badge nc">✗ Não Conforme</span>';
+  else if (it.response === 'obs') badge = '<span class="badge obs">◐ Concessão</span>';
+  else if (it.response === 'na') badge = '<span class="badge na">⊘ Não se Aplica</span>';
 
   const showObsPanel = it.response === 'obs';
   const obsValue = it.obsValue == null ? it.descItem : it.obsValue;
 
   return `
     <div class="item-card ${it.response ? 'responded' : ''}">
-      <div class="head-line">
-        <span class="peso">Peso ${pesoStr}</span>
-        ${it.response === 'obs' ? `<span style="font-size: 10px; color: var(--new); font-weight: 700; background: var(--new-soft); padding: 2px 6px; border-radius: 10px;">Observação</span>` : ''}
-        <span class="contrib ${contribClass}">${contrib || ''}</span>
+      <div class="top">
+        <span class="num">${idx + 1}</span>
+        ${badge}
+        <span class="lamp">💡</span>
       </div>
-      <div class="question">${it.text}</div>
-      <div class="resp-buttons">
-        <button class="resp-btn ${it.response === 'conforme' ? 'active conforme' : ''}" onclick="setC3Resp(${secIdx}, ${idx}, 'conforme')">✓ Conforme</button>
-        <button class="resp-btn ${it.response === 'nc' ? 'active nc' : ''}" onclick="setC3Resp(${secIdx}, ${idx}, 'nc')">✗ N/C</button>
-        <button class="resp-btn obs-tag ${it.response === 'obs' ? 'active obs' : ''}" onclick="setC3Resp(${secIdx}, ${idx}, 'obs')">◐ Observação</button>
-        <button class="resp-btn ${it.response === 'na' ? 'active na' : ''}" onclick="setC3Resp(${secIdx}, ${idx}, 'na')">⊘ NA</button>
+      <div class="qtext">${it.text}</div>
+      <div class="ans-grid">
+        <button class="ans conf ${it.response === 'conforme' ? 'active' : ''}" onclick="setC3Resp(${secIdx}, ${idx}, 'conforme')">✓ Conforme</button>
+        <button class="ans nc ${it.response === 'nc' ? 'active' : ''}" onclick="setC3Resp(${secIdx}, ${idx}, 'nc')">✗ Não Conforme</button>
+        <button class="ans obs obs-tag ${it.response === 'obs' ? 'active' : ''}" onclick="setC3Resp(${secIdx}, ${idx}, 'obs')">◐ Concessão</button>
+        <button class="ans na ${it.response === 'na' ? 'active' : ''}" onclick="setC3Resp(${secIdx}, ${idx}, 'na')">⊘ Não se Aplica</button>
       </div>
 
       ${showObsPanel ? `
@@ -1577,13 +1461,8 @@ function renderC3Item(it, secIdx, idx) {
               <span>%</span>
             </div>
           </div>
-          <div class="obs-explain">
-            <code>contribuição = peso (${pesoStr}) × (1 − ${obsValue}%) = ${(it.peso * (1 - obsValue/100)).toFixed(2).replace('.', ',')} pts</code>
-          </div>
         </div>
       ` : ''}
-
-      ${it.response === 'na' ? `<div class="na-info">O peso ${pesoStr} foi redistribuído entre os demais itens pontuáveis.</div>` : ''}
     </div>
   `;
 }
@@ -1619,7 +1498,7 @@ function bulkC3(resp) {
 // C4 — Portal · Visualização
 // ============================================
 function renderC4() {
-  // mesma lógica de cálculo da C3, mas mostrando "Vista Home Club, Apt 304"
+  // mesma lógica de cálculo da C3, mas mostrando "Residencial Aurora, Apt 304"
   const items = c3AllItems();
   let totalContrib = 0;
   let totalPesoRespondidos = 0;
@@ -1638,10 +1517,10 @@ function renderC4() {
   return `
     <div class="qq-topbar">
       <span class="logo">QuizQuality</span>
-      <span class="breadcrumb">Dimas Construções / Vista Home Club</span>
+      <span class="breadcrumb">Construtora Vértice / Residencial Aurora</span>
       <div class="right">
         <span>👥</span><span>🔔</span><span>?</span>
-        <div class="avatar-tb">TS</div>
+        <div class="avatar-tb">AR</div>
       </div>
     </div>
 
@@ -1654,7 +1533,7 @@ function renderC4() {
         <div class="portal-summary">
           <div class="insp-id">Inspeção #4827</div>
           <h3>Avaliação de Acabamento</h3>
-          <div class="loc">Vista Home Club · Bloco A · Apt 304</div>
+          <div class="loc">Residencial Aurora · Bloco A · Apt 304</div>
 
           <div class="big-score">
             <div><span class="num">${notaStr}</span><span class="out"> / 10,0</span></div>
@@ -1662,8 +1541,8 @@ function renderC4() {
           </div>
 
           <div class="kv-row"><span class="k">Data</span><span class="v">15/05/2026</span></div>
-          <div class="kv-row"><span class="k">Inspetor</span><span class="v">Thaiane S. Paula</span></div>
-          <div class="kv-row"><span class="k">Empreiteiro</span><span class="v">Acabamentos Norte</span></div>
+          <div class="kv-row"><span class="k">Inspetor</span><span class="v">Ana Ribeiro</span></div>
+          <div class="kv-row"><span class="k">Empreiteiro</span><span class="v">Acabamentos Premium</span></div>
           <div class="kv-row"><span class="k">Σ pesos respondidos</span><span class="v">${totalPesoRespondidos.toFixed(1).replace('.', ',')}</span></div>
           <div class="kv-row"><span class="k">Σ contribuições</span><span class="v">${totalContrib.toFixed(2).replace('.', ',')}</span></div>
           <div class="kv-row"><span class="k">Status</span><span class="v" style="color: var(--green); font-weight: 700;">${nota >= 7 ? 'Aprovada' : 'Em análise'}</span></div>
@@ -1694,7 +1573,7 @@ function renderC4() {
               } else if (it.response === 'obs') {
                 const pct = it.obsValue == null ? it.descItem : it.obsValue;
                 const c = it.peso * (1 - pct / 100);
-                pillHtml = '<span class="resp-pill obs">◐ Observação</span>';
+                pillHtml = '<span class="resp-pill obs">◐ Concessão</span>';
                 contribHtml = `<span class="contrib obs">+${c.toFixed(2).replace('.', ',')}</span>`;
                 descHtml = `<span class="desconto"><strong>−${pct}%</strong> do peso</span>`;
               } else if (it.response === 'na') {
@@ -1726,10 +1605,10 @@ function renderC5() {
   return `
     <div class="qq-topbar">
       <span class="logo">QuizQuality</span>
-      <span class="breadcrumb">Dimas Construções / Vista Home Club</span>
+      <span class="breadcrumb">Construtora Vértice / Residencial Aurora</span>
       <div class="right">
         <span>👥</span><span>🔔</span><span>?</span>
-        <div class="avatar-tb">TS</div>
+        <div class="avatar-tb">AR</div>
       </div>
     </div>
 
@@ -1743,8 +1622,8 @@ function renderC5() {
       </div>
 
       <div class="dash-filters">
-        <div class="dash-filter">Empresa: <strong>Dimas Construções</strong> <span class="arrow">▾</span></div>
-        <div class="dash-filter">Projeto: <strong>Vista Home Club</strong> <span class="arrow">▾</span></div>
+        <div class="dash-filter">Empresa: <strong>Construtora Vértice</strong> <span class="arrow">▾</span></div>
+        <div class="dash-filter">Projeto: <strong>Residencial Aurora</strong> <span class="arrow">▾</span></div>
         <div class="dash-filter">Tipo de documento: <strong>Avaliação de Acabamento</strong> <span class="arrow">▾</span></div>
         <div class="dash-filter">Período: <strong>Maio/2026</strong> <span class="arrow">▾</span></div>
       </div>
@@ -1756,7 +1635,7 @@ function renderC5() {
           <div class="sub">↑ 0,3 vs. mês anterior</div>
         </div>
         <div class="kpi">
-          <div class="lbl">% Observação</div>
+          <div class="lbl">% Concessão</div>
           <div class="val purple">14%</div>
           <div class="sub">23 de 165 respostas</div>
         </div>
@@ -1775,7 +1654,7 @@ function renderC5() {
       <div class="dash-grid">
         <div class="chart-card">
           <h4>Itens mais reprovados</h4>
-          <p class="chart-sub">Top 5 com mais NCs + Observações no período</p>
+          <p class="chart-sub">Top 5 com mais NCs + Concessões no período</p>
           <div class="bar-chart-h">
             <div class="bar-row">
               <span class="lbl">Rejunte uniforme</span>
@@ -1807,7 +1686,7 @@ function renderC5() {
 
         <div class="chart-card">
           <h4>Evolução por tipo de resposta</h4>
-          <p class="chart-sub">Distribuição mensal — Conforme · Observação · NC</p>
+          <p class="chart-sub">Distribuição mensal — Conforme · Concessão · NC</p>
           <div class="timeline-chart">
             ${[
               { m: 'Jan', c: 60, o: 25, n: 15 },
@@ -1828,7 +1707,7 @@ function renderC5() {
           </div>
           <div class="chart-legend">
             <span><span class="swatch" style="background: var(--green);"></span> Conforme</span>
-            <span><span class="swatch" style="background: var(--new);"></span> Observação</span>
+            <span><span class="swatch" style="background: var(--new);"></span> Concessão</span>
             <span><span class="swatch" style="background: var(--red);"></span> Não Conforme</span>
           </div>
         </div>
@@ -1880,12 +1759,6 @@ function renderC5() {
             <span>Nota média do período: <strong style="color: var(--orange-deep);">8,6</strong></span>
           </div>
         </div>
-      </div>
-
-      <div class="next-iter">
-        <h5><strong>Hierarquia "Sessões → Blocos → Itens" espelhando o Excel da Dimas</strong></h5>
-        <p>Na reunião de 15/05, a Thaiane mostrou o Excel atual com estrutura <strong>Qualidade / Meio Ambiente</strong> (sessões), cada uma contendo <strong>Documentação · Cumprimento de procedimentos · Conferência de serviço · Controle tecnológico · Treinamento</strong> (blocos), com nota por nível.</p>
-        <p>Esta visão hierárquica vai entrar na <strong>iteração 2</strong> do dashboard, após confirmação de que os 4 KPIs + 2 gráficos atuais cobrem o caso de uso principal. Também está aguardando: <strong>gráfico de treinamento</strong> ("10 pessoas, 4 NCs") e análise discriminada por terceirizado.</p>
       </div>
     </div>
   `;
