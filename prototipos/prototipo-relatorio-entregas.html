@@ -13,7 +13,8 @@
     sidebar escura quente + acentos laranja + chips pêssego + cards brancos + texto cinza-quente.
   Layout: regras de negócio (esq.) | portal enquadrado (centro) | navegação entre telas (dir.)
   Fecha o arco: criar (web, etapa 1) -> executar (app, etapa 2) -> consultar resultados (web, etapa 3).
-  Telas novas: T26 (mapa iluminado), T27 (dossiê do apto), T28 (termo assinado / snapshot).
+  Telas novas: T26 (mapa iluminado), T27 (dossiê do apto), T28 (termo assinado / snapshot),
+    T29 (documento da vistoria — fotografia da inspeção inteira por rodada, reconstruída por versão de resposta).
   Documento de origem: docs/spec-prototipo-relatorio-entregas.md
 -->
 <style>
@@ -282,12 +283,25 @@
   .nc-item .nc-txt .nq{font-size:13px;font-weight:600;}
   .nc-item .nc-txt .nd{font-size:12px;color:var(--ink-soft);margin-top:2px;line-height:1.4;}
   .carry{font-size:10.5px;color:var(--blue-deep);background:var(--blue-soft);border-radius:6px;padding:2px 8px;font-weight:700;margin-left:6px;}
-  .round-card .rc-actions{margin-top:13px;}
+  .round-card .rc-actions{margin-top:13px;display:flex;gap:9px;flex-wrap:wrap;}
   .btn{border:none;border-radius:8px;padding:9px 15px;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:7px;}
   .btn-outline{background:#fff;border:1.5px solid var(--orange);color:var(--orange-deep);}
   .btn-outline:hover{background:var(--orange-soft);}
   .accept-note{font-size:12.5px;color:var(--green-deep);background:var(--green-soft);border-radius:8px;
     padding:9px 12px;margin-top:10px;display:flex;gap:8px;align-items:center;}
+
+  /* ---------- documento da vistoria / fotografia da inspeção (T29) ---------- */
+  .insp-sec{margin-bottom:16px;}
+  .insp-sec-h{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--ink-faint);margin:0 0 8px;}
+  .insp-item{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;
+    border:1px solid var(--line);border-radius:10px;padding:11px 14px;margin-bottom:8px;background:#fff;}
+  .insp-item .insp-q{font-size:13.5px;font-weight:600;color:var(--ink);}
+  .insp-item .insp-desc{font-size:12px;color:var(--ink-soft);margin-top:3px;line-height:1.4;max-width:430px;}
+  .insp-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0;}
+  .insp-tag{font-size:10px;font-weight:700;border-radius:6px;padding:2px 8px;white-space:nowrap;}
+  .insp-tag.now{background:var(--orange-soft);color:var(--orange-deep);}
+  .insp-tag.inh{background:var(--blue-soft);color:var(--blue-deep);}
+  .insp-chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px;}
 
   /* empty state (produção: fundo pêssego) */
   .empty{background:var(--orange-soft);border-radius:11px;padding:34px 20px;text-align:center;color:var(--ink-soft);
@@ -357,8 +371,8 @@
       <button id="nextBtn" class="primary" onclick="navGo(1)">Próxima →</button>
     </div>
     <div class="nav-legend">
-      Telas novas de relatório: <b>T26–T28</b> (portal admin).<br>
-      A peça nova é o <b>Mapa Iluminado</b> (T26) e o <b>Dossiê por apartamento</b> (T27).
+      Telas novas de relatório: <b>T26–T29</b> (portal admin).<br>
+      A peça nova é o <b>Documento da Vistoria</b> (T29): a fotografia da inspeção inteira no instante do aceite de cada rodada.
     </div>
   </aside>
 </div>
@@ -474,6 +488,43 @@ const UNITS = [
   { apt:"114", pav:1, pos:4, cliente:"—", status:"pend", final:null, rounds:[] }
 ];
 function signedRounds(u){ return u.rounds.filter(r=>r.sign); }
+
+/* CHECKLIST da inspeção (itens-modelo, com seção). Os rótulos batem com os `q` das NCs
+   acima, para que a reconstrução por rodada componha a inspeção inteira. */
+const CHECKLIST = [
+  { sec:"Acabamentos",            label:"Acabamentos de acordo com o projeto 05" },
+  { sec:"Acabamentos",            label:"Pintura sem falhas aparentes" },
+  { sec:"Acabamentos",            label:"Tonalidade do rejunte" },
+  { sec:"Esquadrias e vedações",  label:"Esquadrias sem folga" },
+  { sec:"Esquadrias e vedações",  label:"Vedação de portas e janelas" },
+  { sec:"Elétrica",               label:"Tomadas energizadas" },
+  { sec:"Elétrica",               label:"Iluminação funcionando" },
+  { sec:"Pisos e revestimentos",  label:"Piso sem desnível" },
+  { sec:"Pisos e revestimentos",  label:"Revestimento sem peças soltas" }
+];
+const RESP = {
+  conforme:    { cls:"st-ok",   txt:"Conforme" },
+  naoconforme: { cls:"st-nc",   txt:"Não conforme" },
+  concessao:   { cls:"st-conc", txt:"Concessão" },
+  nsa:         { cls:"st-pend", txt:"Não se aplica" }
+};
+/* Reconstrói o estado da inspeção INTEIRA como estava no aceite da rodada `roundN`:
+   para cada item, aplica a resposta vigente (a versão mais recente, com rodada <= roundN).
+   Itens nunca apontados como NC ficam Conforme desde a 1ª vistoria (herdados depois). */
+function reconstructInspection(u, roundN){
+  const touched = {};
+  for(const r of u.rounds){
+    if(r.n > roundN) break;
+    const tipo = r.status==='ok' ? 'conforme' : r.status==='conc' ? 'concessao' : 'naoconforme';
+    for(const nc of (r.ncs||[])) touched[nc.q] = { tipo, desc:nc.d, round:r.n };
+  }
+  return CHECKLIST.map(it=>{
+    const t = touched[it.label];
+    if(t) return { sec:it.sec, label:it.label, tipo:t.tipo, desc:t.desc, fromRound:t.round, current:t.round===roundN };
+    return { sec:it.sec, label:it.label, tipo:'conforme', desc:null, fromRound:1, current:roundN===1 };
+  });
+}
+
 const PAVS = [4,3,2,1], COLS = [1,2,3,4];
 function unitAt(pav,pos){ return UNITS.find(u=>u.pav===pav&&u.pos===pos); }
 function kpi(s){ return UNITS.filter(u=>u.status===s).length; }
@@ -482,7 +533,7 @@ const SIG_PATH = "M 22 58 q 18 -38 36 -2 t 36 -2 q 14 -26 28 -4 t 32 6 M 150 26 
 
 /* ================= ESTADO ================= */
 let state;
-function init(){ state = { step:"map", view:"map", unit:null, termRoundN:null }; }
+function init(){ state = { step:"map", view:"map", unit:null, termRoundN:null, snapRoundN:null }; }
 init();
 
 /* ================= NAV (passos didáticos) ================= */
@@ -501,6 +552,13 @@ const NAV = [
       ["RN-DOSS-02","Cada rodada registra resultado, termo aplicado (T1–T5) e as não conformidades com suas evidências (fotos)."],
       ["RN-EVID-01","As evidências aparecem ACUMULADAS entre rodadas — o que foi apontado na 1ª vistoria e como evoluiu na 2ª (Feature A, só na UI)."]
     ]},
+  { key:"snapshot", label:"Documento da Vistoria", mref:"T29", scr:"Inspeção",
+    desc:"Fotografia da inspeção inteira no instante do aceite — reconstruída por versão de resposta.",
+    rules:[
+      ["RN-SNAP-01","O Documento da Vistoria é a fotografia completa da inspeção (todos os itens + resposta vigente) no instante do aceite daquela rodada. Read-only."],
+      ["RN-SNAP-02","Reconstruído por VERSÃO de resposta: para a rodada N, cada item mostra a resposta vigente naquele aceite (versão mais recente ≤ aceite N) — derivação, sem dado novo."],
+      ["RN-SNAP-03","Numa 2ª+ vistoria, itens conformes não revistoriados aparecem HERDADOS da rodada anterior; os NC mostram o desfecho (corrigido / não corrigido / concessão)."]
+    ]},
   { key:"termo", label:"Termo Assinado", mref:"T28", scr:"Termo",
     desc:"Snapshot read-only do termo aceito pelo cliente (espelha o M08 do app).",
     rules:[
@@ -509,14 +567,18 @@ const NAV = [
       ["RN-VIEW-02","É a continuidade do que o cliente assinou no app: o mesmo snapshot agora consultável no portal pelo gestor."]
     ]}
 ];
-function navIndex(){ return state.step==="map"?0 : state.step==="dossie"?1 : 2; }
+const STEPS = ["map","dossie","snapshot","termo"];
+function navIndex(){ const i=STEPS.indexOf(state.step); return i<0?0:i; }
+function lastSignedN(u){ const sr=signedRounds(u); return sr.length?sr[sr.length-1].n:null; }
 function navTo(i){
-  if(i===0){ state.step="map"; }
-  else if(i===1){ if(!state.unit) state.unit=UNITS.find(u=>u.apt==="142"); state.step="dossie"; }
-  else {
-    if(!state.unit) state.unit=UNITS.find(u=>u.apt==="142");
-    const sr=signedRounds(state.unit); state.termRoundN = sr.length?sr[sr.length-1].n:null;
-    state.step="termo";
+  const key=STEPS[i];
+  if(key==="map"){ state.step="map"; }
+  else { if(!state.unit) state.unit=UNITS.find(u=>u.apt==="142");
+    // snapshot/termo precisam de uma rodada assinada; se a unidade aberta não tem, usa a unidade-âncora
+    if((key==="snapshot"||key==="termo") && lastSignedN(state.unit)===null) state.unit=UNITS.find(u=>u.apt==="142");
+    if(key==="snapshot") state.snapRoundN=lastSignedN(state.unit);
+    if(key==="termo")    state.termRoundN=lastSignedN(state.unit);
+    state.step=key;
   }
   render();
 }
@@ -550,12 +612,13 @@ function render(){
   renderChrome();
   if(state.step==="map") renderMap();
   else if(state.step==="dossie") renderDossie();
+  else if(state.step==="snapshot") renderSnapshot();
   else renderTermo();
   renderRules(); renderNav(); renderTrack();
 }
 function renderTrack(){
   const i=navIndex();
-  document.getElementById("stepTrack").innerHTML = `<span class="stp on">${i+1}/3 · ${NAV[i].label}</span>`;
+  document.getElementById("stepTrack").innerHTML = `<span class="stp on">${i+1}/${NAV.length} · ${NAV[i].label}</span>`;
 }
 function renderRules(){
   const i=navIndex();
@@ -752,7 +815,10 @@ function roundCardHTML(u,r,idx){
   const signBlock = r.sign
     ? `<div class="sig-chip">${SVG.pen}<span>Assinado por <b>${r.sign.por}</b> · ${r.sign.data}</span>${sigMini}</div>`
     : (r.status==='andamento' ? `<div class="sig-chip pend">${SVG.pen}<span>Aguardando assinatura do cliente</span></div>` : '');
-  const action = r.sign ? `<div class="rc-actions"><button class="btn btn-outline" onclick="openTermo('${u.apt}',${r.n})">${SVG.file} Ver termo assinado (${r.term})</button></div>` : '';
+  const action = r.sign ? `<div class="rc-actions">
+      <button class="btn btn-outline" onclick="openSnapshot('${u.apt}',${r.n})">${SVG.layers} Ver fotografia da inspeção (rodada ${r.n})</button>
+      <button class="btn btn-outline" onclick="openTermo('${u.apt}',${r.n})">${SVG.file} Ver termo assinado (${r.term})</button>
+    </div>` : '';
   return `<div class="round ${m.cls}">
     <div class="rnode">${r.n}</div>
     <div class="round-card">
@@ -764,6 +830,57 @@ function roundCardHTML(u,r,idx){
   </div>`;
 }
 function openTermo(apt,n){ state.unit=UNITS.find(u=>u.apt===apt); state.termRoundN=(n!=null?n:null); state.step="termo"; render(); }
+function openSnapshot(apt,n){ state.unit=UNITS.find(u=>u.apt===apt); state.snapRoundN=(n!=null?n:null); state.step="snapshot"; render(); }
+
+/* ---------- T29 — Documento da Vistoria (fotografia da inspeção por rodada) ---------- */
+function inspItemHTML(it){
+  const m=RESP[it.tipo];
+  const tag = it.current
+    ? `<span class="insp-tag now">respondido nesta rodada</span>`
+    : `<span class="insp-tag inh">herdado da ${it.fromRound}ª vistoria</span>`;
+  const desc = it.desc ? `<div class="insp-desc">${it.desc}</div>` : '';
+  return `<div class="insp-item">
+      <div class="insp-main"><div class="insp-q">${it.label}</div>${desc}</div>
+      <div class="insp-right"><span class="badge ${m.cls}"><span class="d"></span>${m.txt}</span>${tag}</div>
+    </div>`;
+}
+function renderSnapshot(){
+  const u=state.unit;
+  const sr = u ? signedRounds(u) : [];
+  if(!u || sr.length===0){
+    $content.innerHTML = `<div class="phead"><h2 class="crumb"><span class="back" onclick="navTo(0)">${SVG.back} Mapa</span></h2></div>
+      <div class="empty"><div class="ei">${SVG.nodata}</div>Selecione um apartamento com vistoria assinada no mapa para ver a fotografia da inspeção.</div>`;
+    return;
+  }
+  const round = sr.find(r=>r.n===state.snapRoundN) || sr[sr.length-1];
+  const items = reconstructInspection(u, round.n);
+  const tally = items.reduce((a,it)=>{a[it.tipo]=(a[it.tipo]||0)+1;return a;},{});
+  const selector = sr.length>1 ? `<div class="seg" style="margin-bottom:14px;">
+      ${sr.map(r=>`<div class="s ${r.n===round.n?'on':''}" onclick="openSnapshot('${u.apt}',${r.n})">${r.n}ª vistoria · ${r.data}</div>`).join('')}
+    </div>` : '';
+  const isOk = (tally.naoconforme||0)===0;
+  const meta = `<div class="termo-meta ${isOk?'':'nc'}">
+      <div class="tm-status">Fotografia da inspeção · ${round.n}ª vistoria</div>
+      <div class="tm-name">Estado da inspeção no aceite de ${round.sign.data}</div>
+      <div class="tm-code">Assinado por ${round.sign.por} · reconstruído por versão de resposta (não é cópia congelada)</div>
+    </div>`;
+  const chips = `<div class="insp-chips">
+      ${['conforme','naoconforme','concessao','nsa'].filter(k=>tally[k]).map(k=>`<span class="badge ${RESP[k].cls}"><span class="d"></span>${tally[k]} ${RESP[k].txt}</span>`).join('')}
+    </div>`;
+  const secs=[...new Set(CHECKLIST.map(i=>i.sec))];
+  const groups = secs.map(sec=>{
+    const rows = items.filter(it=>it.sec===sec).map(inspItemHTML).join('');
+    return `<div class="insp-sec"><div class="insp-sec-h">${sec}</div>${rows}</div>`;
+  }).join('');
+  const body = `${selector}${meta}${chips}${groups}
+    <div class="termo-foot-note">${SVG.lock} Visualização somente leitura. Esta é a inspeção <b>como estava no aceite da ${round.n}ª vistoria</b> — itens não revistoriados aparecem <b>herdados</b> da rodada anterior. Reconstrução por versão de resposta: se um item for <b>redefinido</b> depois, esta tela continua mostrando a versão vigente à época.</div>`;
+  $content.innerHTML = `
+    <div class="phead">
+      <h2 class="crumb"><span class="back" onclick="navTo(0)">${SVG.back} Mapa</span><span class="sep">›</span>
+        <span class="back" onclick="openDossie('${u.apt}')">Apto ${u.apt}</span><span class="sep">›</span>Documento da vistoria</h2>
+    </div>
+    ${card("Documento da Vistoria — fotografia da inspeção", `Apto ${u.apt} · ${EMPR.torre} · ${u.cliente} · ${round.n}ª vistoria`, body)}`;
+}
 
 /* ---------- T28 — Termo assinado (snapshot) de UMA rodada ---------- */
 function termoBody(u, round){
